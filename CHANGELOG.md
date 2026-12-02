@@ -6,6 +6,11 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ## [Unreleased]
 
+### Changed
+
+- Refreshed the tested local/CI Node LTS baseline to 26.14.0, retaining the supported range `>=26.13.1 <27.0.0` and the existing pnpm pin.
+- Updated the recorded 0.4.14 hosted deployments, named-profile authentication guidance and dependency-security checkpoint while retaining historical evidence and public-launch blockers.
+
 ## [0.4.14] - Public release pending
 
 Vitest tooling migration and compatible stack maintenance. Version assignment does not authorize deployment or public release.

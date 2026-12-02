@@ -7,7 +7,7 @@ This document records Project Kelsier's baseline security posture for dependency
 The repository should preserve these defaults unless a reviewed change explicitly explains why they need to move:
 
 - Pin the project package manager in `package.json` `packageManager`.
-- Require Node 26.13.1 or newer within the supported Node 26 line for the November 2026 runtime security fixes. Keep the `.nvmrc` CI baseline and documented minimum aligned; npm dependency overrides do not patch Node's bundled libraries.
+- Require Node 26.13.1 or newer within the supported Node 26 line for the November 2026 runtime security fixes. `.nvmrc` records the tested 26.14.0 LTS baseline; routine tested-baseline updates need not raise the security minimum. Keep both documented accurately; npm dependency overrides do not patch Node's bundled libraries.
 - Use `pnpm install --frozen-lockfile --ignore-scripts` in CI.
 - Run `pnpm audit signatures` after dependency installation.
 - Run `pnpm audit --audit-level high` in CI to reject known high- and critical-severity vulnerabilities.
@@ -21,6 +21,16 @@ The repository should preserve these defaults unless a reviewed change explicitl
 - Do not let untrusted pull requests save dependency caches used by trusted jobs.
 - Do not grant `id-token: write` to CI jobs that install or execute pull-request-controlled code.
 
+## December 2 dependency checkpoint
+
+The December 2, 2026 full audit of the unchanged 0.4.14 dependency graph reports **one high finding**, with zero critical, moderate, low or informational findings; all 497 registry signatures verify. The earlier zero-finding audits below remain dated observations, not the current audit result. The high-severity audit gate currently fails; valid signatures do not remediate a vulnerability.
+
+[GHSA-37g9-w4hg-h9qr / CVE-2026-140009](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) affects installed `ws@8.21.0` and `8.22.0`; its patched 8.x release is `8.23.0`. A malicious WebSocket peer can cause memory exhaustion through automatic Pong responses. The advisory entered GitHub's reviewed database on December 1, after the last recorded passing audit. Updating the Node runtime does not update this separately installed npm dependency. Remediation is pending; no new override or audit exception has been added.
+
+Observed paths run through the Cloudflare Vite plugin, both Wrangler/Miniflare paths and TanStack devtools' event bus. The React devtools package is declared under `dependencies`, so an audit path marked `dev: false` is not by itself proof of a hosted application endpoint. Inspection of all 21 current production server source maps found no `ws` package sources. These observations support a tooling-exposure assessment; they do not establish absence of deployed exploitability, and no exploit was attempted. Review compatible parent updates or a narrowly scoped patched resolution, then rerun the dependency gate, both Miniflare paths and browser/transport checks before claiming remediation.
+
+The Node 26.14.0 baseline passed unit, database, build, Worker body and production transport checks locally. The first browser run passed 35 of 36 cases, with one rate-limit exhaustion assertion returning 409 instead of 429; the isolated case and an unchanged full rerun passed. Its cause is unconfirmed. Passing behavior checks does not replace the failing dependency audit or authorize an app version bump, merge or deployment.
+
 ## Guest HTTP Controls
 
 `src/server/guestRateLimit.ts` limits creation/replacement to 10 per minute and questionnaire reads, guest reads, saves, resume, and completion to 120 per minute. Deletion has a separate 120-per-minute key so exhaustion of the activity bucket does not itself block deletion. All keys contain a transient hash of Cloudflare's edge-provided `CF-Connecting-IP`; `X-Forwarded-For` and `X-Forwarded-Host` are not trusted for these decisions. Hosted requests without the edge address and limiter failures return 503 before database queries. Throttled requests return 429 with `Retry-After: 60`. Local development without an edge header uses a shared local-only key.
@@ -33,7 +43,7 @@ The installed [TanStack default server-function middleware](https://tanstack.com
 
 Dynamic Worker responses, including server-rendered guest data and errors, use `Cache-Control: private, no-store`. Static assets remain under the assets binding. Questionnaire error logging omits raw database exceptions. The public questionnaire is not cached yet; any later cache must exclude all guest entry, result, credential, and rendered private data.
 
-Guest assessment handlers apply a function middleware boundary before TanStack serializes errors. Only authored `AssessmentRequestError` messages are public; unexpected database and runtime failures become a generic HTTP 500 with no-store headers and a generic log event. Do not pass raw database errors or user-provided text into that public-error class. An October 2026 local fault test reproduced SQL text in a creation failure before this boundary and verified redaction afterwards. CI preserves this contract with `pnpm test:transport`: the built app's creation request is replayed against an isolated failing local database connection, checking status, no-store headers, and SQL/secret redaction. This repository fix requires a later authorized deployment to protect hosted copies.
+Guest assessment handlers apply a function middleware boundary before TanStack serializes errors. Only authored `AssessmentRequestError` messages are public; unexpected database and runtime failures become a generic HTTP 500 with no-store headers and a generic log event. Do not pass raw database errors or user-provided text into that public-error class. An October 2026 local fault test reproduced SQL text in a creation failure before this boundary and verified redaction afterwards. CI preserves this contract with `pnpm test:transport`: the built app's creation request is replayed against an isolated failing local database connection, checking status, no-store headers, and SQL/secret redaction. The [November 22 deployment](staging-operations.md#november-22-deployment-checkpoint) included this boundary on both hosted targets; deliberate database-failure injection remained local and was not performed against hosted Neon.
 
 Both rate-limit bindings must accompany the code when deploying. Local tests and generated configuration do not constitute hosted verification or public launch approval.
 
@@ -109,7 +119,7 @@ The 2026-08-19 audit reported no known vulnerabilities. On 2026-09-12, [CI for c
 The reviewed overrides and trust exception in `pnpm-workspace.yaml` are:
 
 - `@esbuild-kit/core-utils>esbuild` is overridden to the compatible patched `0.25.12` release for GHSA-67mh-4wv8-2f99 because Drizzle Kit's deprecated loader chain still requests an older Esbuild range. Remove the override once that parent chain resolves a patched version naturally.
-- The former Miniflare Undici/Sharp overrides are removed: `miniflare@5.20260925.0-alpha` is absent, and both replacement paths (`5.20261110.0-beta` and `5.20261113.0-beta`) naturally pin Undici `7.30.1` and Sharp `0.35.5`. These retain the [GHSA-3wwx-pv8p-q78v](https://github.com/advisories/GHSA-3wwx-pv8p-q78v), subsequent Undici and [GHSA-wq5f-xc86-pv6w](https://github.com/advisories/GHSA-wq5f-xc86-pv6w) fixes. Do not force internal parent deduplication. Updating Node's bundled Undici does not patch these separate dependencies.
+- The former Miniflare Undici/Sharp overrides are removed. The current paths are `miniflare@5.20261117.0-beta` with Undici `7.30.1` and `miniflare@5.20261119.0-beta` with Undici `7.30.2`; both use Sharp `0.35.5`. They supersede the November 16 replacement paths `5.20261110.0-beta` and `5.20261113.0-beta` and retain the [GHSA-3wwx-pv8p-q78v](https://github.com/advisories/GHSA-3wwx-pv8p-q78v), subsequent Undici and [GHSA-wq5f-xc86-pv6w](https://github.com/advisories/GHSA-wq5f-xc86-pv6w) fixes. `miniflare@5.20260925.0-alpha` is absent. Do not force internal parent deduplication. Updating Node's bundled Undici does not patch these separate dependencies.
 - `semver@6.3.1` is excluded from trust-downgrade comparison because Babel requires this official security-fixed 6.x release. The registry artifact has a valid signature, but it lacks the legacy trust metadata present on `6.3.0`. Keep this exception exact and remove it once Babel no longer resolves the legacy line.
 
 The November 16, 2026 transitive remediation retained all direct dependency versions and the existing install policies. At that checkpoint the lockfile resolved launch-editor `2.14.2`, Zod `4.6.7`, Seroval `1.8.1` for TanStack and `1.6.12` for Solid, and Miniflare's Undici `7.30.1`. Both Seroval versions satisfied their parents' existing ranges; `seroval-plugins@1.6.9` retained its compatible `^1.0` peer. jsdom's independent Undici `8.12.2` was unchanged at that checkpoint. These were tested resolutions, not permanent extra overrides; subsequent checkpoints below record later changes.
@@ -154,6 +164,7 @@ For meaningful UI, routing, or runtime changes, also run:
 ```bash
 pnpm coverage
 pnpm test:e2e
+pnpm test:transport
 ```
 
 ## GitHub Actions
