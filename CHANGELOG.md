@@ -6,6 +6,10 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ## [Unreleased]
 
+## [0.4.15] - Public release pending
+
+Node/tooling baseline refresh, dependency security fixes and operational documentation updates. Version assignment and merging do not deploy this build or authorize a public release. The subsequently reported semver findings and December Node security baseline are scheduled for the next security phase.
+
 ### Changed
 
 - Refreshed the tested local/CI Node LTS baseline to 26.14.0, retaining the supported range `>=26.13.1 <27.0.0`.
