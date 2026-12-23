@@ -8,8 +8,14 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ### Changed
 
-- Refreshed the tested local/CI Node LTS baseline to 26.14.0, retaining the supported range `>=26.13.1 <27.0.0` and the existing pnpm pin.
+- Refreshed the tested local/CI Node LTS baseline to 26.14.0, retaining the supported range `>=26.13.1 <27.0.0`.
+- Updated pnpm to 12.26.0 with its integrity pin, retaining strict dependency trust, maturity and build policies.
+- Updated Biome and its schema to 2.6.9, Node types to 26.6.11, React types to 19.3.3 and Lucide to 1.86.0 without changing the React runtime or application behavior.
 - Updated the recorded 0.4.14 hosted deployments, named-profile authentication guidance and dependency-security checkpoint while retaining historical evidence and public-launch blockers.
+
+### Fixed
+
+- Resolved the `ws` memory-exhaustion advisory through narrow Cloudflare/Miniflare overrides to 8.23.0 and a compatible TanStack transitive refresh to 8.23.1, without upgrading direct application dependencies.
 
 ## [0.4.14] - Public release pending
 

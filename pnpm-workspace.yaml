@@ -24,5 +24,11 @@ blockExoticSubdeps: true
 # Temporary overrides for transitive CVEs.
 # Remove each entry once the dependency graph resolves a patched version without it:
 #   @esbuild-kit/core-utils>esbuild 0.25.12 — GHSA-67mh-4wv8-2f99; parent: drizzle-kit → @esbuild-kit/esm-loader
+#   Cloudflare/Miniflare > ws 8.23.0 — GHSA-37g9-w4hg-h9qr; these exact
+#   parent pins need a patched same-major replacement. Remove each selector when
+#   that parent's own pin is patched; retest both Miniflare paths before removal.
 overrides:
   "@esbuild-kit/core-utils>esbuild": "0.25.12"
+  "@cloudflare/vite-plugin@1.70.1>ws": "8.23.0"
+  "miniflare@5.20261117.0-beta>ws": "8.23.0"
+  "miniflare@5.20261119.0-beta>ws": "8.23.0"

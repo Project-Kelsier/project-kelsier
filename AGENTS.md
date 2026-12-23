@@ -301,6 +301,7 @@ If you cannot run a check locally, say so explicitly in your handoff and explain
 - Keep trust-policy exceptions exact, evidence-backed, and documented next to the package selector. Do not replace a narrow historical-metadata exception with a broad age-based trust bypass.
 - If a future supply-chain incident needs temporary pnpm overrides, put them in [`pnpm-workspace.yaml`](pnpm-workspace.yaml), document the reason, and remove them once clean upstream versions are available.
 - Do not add `pnpm approve-builds` to CI. Use it locally only as a review helper, then commit the explicit `allowBuilds` decision.
+- pnpm may report dependency-packaged agent skills awaiting approval. These are separate from build scripts and are not required for normal installation or checks; do not blanket-approve them during dependency upgrades.
 
 ### Versioning
 
