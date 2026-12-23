@@ -6,6 +6,16 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ## [Unreleased]
 
+## [0.4.16] - Public release pending
+
+Node and dependency security baseline. Version assignment and merging do not deploy this build or authorize public release.
+
+### Fixed
+
+- Raised the Node security minimum to 26.15.0 and the tested local/CI pin to 26.15.1 for the December security fixes.
+- Resolved both semver advisory paths to compatible 6.3.2 and 7.8.6 releases and removed the obsolete 6.3.1 trust exception.
+- Raised CI's dependency-audit threshold to moderate so moderate findings also fail validation.
+
 ## [0.4.15] - Public release pending
 
 Node/tooling baseline refresh, dependency security fixes and operational documentation updates. Version assignment and merging do not deploy this build or authorize a public release. The subsequently reported semver findings and December Node security baseline are scheduled for the next security phase.

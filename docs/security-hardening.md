@@ -7,10 +7,10 @@ This document records Project Kelsier's baseline security posture for dependency
 The repository should preserve these defaults unless a reviewed change explicitly explains why they need to move:
 
 - Pin the project package manager in `package.json` `packageManager`.
-- Require Node 26.13.1 or newer within the supported Node 26 line for the November 2026 runtime security fixes. `.nvmrc` records the tested 26.14.0 LTS baseline; routine tested-baseline updates need not raise the security minimum. Keep both documented accurately; npm dependency overrides do not patch Node's bundled libraries.
+- Require Node 26.15.0 or newer within the supported Node 26 line for the December 2026 runtime security fixes. `.nvmrc` records the tested 26.15.1 LTS baseline. Keep both documented accurately; npm dependency overrides do not patch Node's bundled libraries.
 - Use `pnpm install --frozen-lockfile --ignore-scripts` in CI.
 - Run `pnpm audit signatures` after dependency installation.
-- Run `pnpm audit --audit-level high` in CI to reject known high- and critical-severity vulnerabilities.
+- Run `pnpm audit --audit-level moderate` in CI to reject known moderate-, high- and critical-severity vulnerabilities; preserve full audit results as well.
 - Keep dependency build-script approvals in `pnpm-workspace.yaml` `allowBuilds`.
 - Keep `engineStrict` and `strictDepBuilds` in `pnpm-workspace.yaml`.
 - Keep the strict 24-hour release-age gate, fail-closed publication metadata, trust-downgrade rejection, and transitive exotic-source blocking in `pnpm-workspace.yaml`.
@@ -20,6 +20,12 @@ The repository should preserve these defaults unless a reviewed change explicitl
 - Keep top-level GitHub Actions permissions minimal, usually `contents: read`.
 - Do not let untrusted pull requests save dependency caches used by trusted jobs.
 - Do not grant `id-token: write` to CI jobs that install or execute pull-request-controlled code.
+
+## December 23 security checkpoint
+
+The initial full audit reported two moderate records for GHSA-rfgr-cjwv-66j6, affecting semver 6.3.1 through Babel and 7.8.5 through Sharp/Miniflare. Their parents' existing ranges admit patched 6.3.2 and 7.8.6. The targeted refresh resolves both patches, removes the obsolete exact 6.3.1 trust exception without adding another, and reports zero findings at every severity. Direct dependency versions and the ws overrides remain unchanged. CI now rejects moderate findings as well; a high-only passing audit was insufficient evidence of closure.
+
+The Node security minimum is now 26.15.0 with tested pin 26.15.1, including the [December security release](https://nodejs.org/en/blog/release/v26.15.0/) fixes. Node is local/CI tooling, not Cloudflare's hosted runtime. The earlier checkpoints below are historical observations. These local changes do not deploy a Worker, update a hosted database or authorize public launch.
 
 ## December 2 dependency checkpoint
 
@@ -87,7 +93,7 @@ If a package registry does not publish signing keys, pnpm may skip signature ver
 
 ### Vulnerability Audit
 
-CI runs `pnpm audit --audit-level high` independently of signature verification. Signatures establish package provenance and integrity; the vulnerability audit checks the resolved graph against known advisories. Neither check replaces the other.
+CI runs `pnpm audit --audit-level moderate` independently of signature verification. Signatures establish package provenance and integrity; the vulnerability audit checks the resolved graph against known advisories. Neither check replaces the other.
 
 Dependency maintenance should also inspect lower-severity findings locally. If a compatible fix does not exist, document the residual risk and upstream blocker instead of forcing an incompatible transitive major version.
 
@@ -125,7 +131,7 @@ The reviewed overrides and trust exception in `pnpm-workspace.yaml` are:
 - `@esbuild-kit/core-utils>esbuild` is overridden to the compatible patched `0.25.12` release for GHSA-67mh-4wv8-2f99 because Drizzle Kit's deprecated loader chain still requests an older Esbuild range. Remove the override once that parent chain resolves a patched version naturally.
 - `@cloudflare/vite-plugin@1.70.1>ws` and the two exact Miniflare parent selectors (`5.20261117.0-beta` and `5.20261119.0-beta`) resolve `ws@8.23.0` for GHSA-37g9-w4hg-h9qr. These replace exact upstream pins, so retain both-path runtime checks and review each selector when its parent changes. Remove them only when the parent naturally resolves a patched release. TanStack's event bus resolves patched 8.23.1 within its existing range without an override.
 - The former Miniflare Undici/Sharp overrides are removed. The current paths are `miniflare@5.20261117.0-beta` with Undici `7.30.1` and `miniflare@5.20261119.0-beta` with Undici `7.30.2`; both use Sharp `0.35.5`. They supersede the November 16 replacement paths `5.20261110.0-beta` and `5.20261113.0-beta` and retain the [GHSA-3wwx-pv8p-q78v](https://github.com/advisories/GHSA-3wwx-pv8p-q78v), subsequent Undici and [GHSA-wq5f-xc86-pv6w](https://github.com/advisories/GHSA-wq5f-xc86-pv6w) fixes. `miniflare@5.20260925.0-alpha` is absent. Do not force internal parent deduplication. Updating Node's bundled Undici does not patch these separate dependencies.
-- `semver@6.3.1` is excluded from trust-downgrade comparison because Babel requires this official security-fixed 6.x release. The registry artifact has a valid signature, but it lacks the legacy trust metadata present on `6.3.0`. Keep this exception exact and remove it once Babel no longer resolves the legacy line.
+- The former exact `semver@6.3.1` trust exception is removed: Babel now resolves compatible patched 6.3.2 under the unchanged trust policy. The exception was historical metadata handling, not permission to retain a newly vulnerable release or force Babel onto semver 7.
 
 The November 16, 2026 transitive remediation retained all direct dependency versions and the existing install policies. At that checkpoint the lockfile resolved launch-editor `2.14.2`, Zod `4.6.7`, Seroval `1.8.1` for TanStack and `1.6.12` for Solid, and Miniflare's Undici `7.30.1`. Both Seroval versions satisfied their parents' existing ranges; `seroval-plugins@1.6.9` retained its compatible `^1.0` peer. jsdom's independent Undici `8.12.2` was unchanged at that checkpoint. These were tested resolutions, not permanent extra overrides; subsequent checkpoints below record later changes.
 
@@ -154,7 +160,7 @@ For dependency maintenance PRs, run:
 ```bash
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm audit signatures
-pnpm audit --audit-level high
+pnpm audit --audit-level moderate
 pnpm rebuild
 pnpm test:worker-body
 pnpm version:check
