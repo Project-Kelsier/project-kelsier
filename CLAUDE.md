@@ -49,7 +49,7 @@ The harm boundary is a hard product rule. The seeded questionnaire and its dimen
 
 **Implemented**, confirmed against tracked configuration:
 
-- **Single-package pnpm application** on Node `>=26.13.1 <27.0.0` tooling. [`pnpm-workspace.yaml`](pnpm-workspace.yaml) declares `packages: [.]` and exists to own install policy and documented CVE overrides, not to define multiple workspaces.
+- **Single-package pnpm application** on Node `>=26.15.0 <27.0.0` tooling. [`pnpm-workspace.yaml`](pnpm-workspace.yaml) declares `packages: [.]` and exists to own install policy and documented CVE overrides, not to define multiple workspaces.
 - **React 19 with TanStack Start, TanStack Router, and Vite.** Start is the framework, Router its file-based routing layer ([`vite.config.ts`](vite.config.ts)).
 - **Vitest 5 with a matched coverage provider**, isolated from the application plugin stack in [`vitest.config.ts`](vitest.config.ts). jsdom owns browser storage without the former Node Web Storage workaround; regression tests enforce ownership and cross-file isolation.
 - **TanStack Start server functions are the API boundary** (`createServerFn`, [`src/server`](src/server)). There is no separate HTTP framework.
