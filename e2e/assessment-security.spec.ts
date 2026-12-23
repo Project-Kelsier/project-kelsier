@@ -97,45 +97,136 @@ test("preserves rate-limit status and retry headers while allowing deletion", as
 	context,
 	browserName,
 	localClient,
-}) => {
-	// Isolate this intentional exhaustion from the other real-rate-limit tests.
-	const client = { chromium: 21, firefox: 22, webkit: 23 }[browserName];
-	localClient.setIp(`192.0.2.${client}`);
-	await page.goto("/");
-	await expect(
-		page.locator(".kelsier-page[data-hydrated='true']"),
-	).toBeVisible();
-	const creation = page.waitForResponse(
-		(response) => response.request().method() === "POST",
-	);
-	await page.getByRole("button", { name: "Start and save progress" }).click();
-	const created = await creation;
-	expect(created.status()).toBe(200);
-	const request = created.request();
-	const headers = await request.allHeaders();
-	for (const name of ["cookie", "host", "content-length"]) delete headers[name];
+}, testInfo) => {
+	const observations: {
+		sequence: number;
+		sentAt: number;
+		receivedAt: number;
+		startWindow: number;
+		endWindow: number;
+		status: number;
+		retryAfter: string | null;
+		cacheControl: string | null;
+		serverDate: string | null;
+		errorKind: string | null;
+	}[] = [];
+	let endpoint: string | null = null;
+	let capturedClientIp: string | null = null;
+	const configuredClientIp = `192.0.2.${{ chromium: 21, firefox: 22, webkit: 23 }[browserName]}`;
+	let ownerCookiePresent = false;
+	const observe = async (
+		response: {
+			status(): number;
+			headers(): Record<string, string>;
+			text(): Promise<string>;
+		},
+		sentAt: number,
+	) => {
+		const receivedAt = Date.now();
+		const headers = response.headers();
+		let errorKind: string | null = null;
+		if (response.status() >= 400) {
+			try {
+				const body = await response.text();
+				errorKind = body.includes(
+					"An unfinished assessment already belongs to this browser session.",
+				)
+					? "unfinished-attempt"
+					: body.includes("Too many assessment requests.")
+						? "rate-limited"
+						: "other";
+			} catch {
+				errorKind = "unreadable";
+			}
+		}
+		observations.push({
+			sequence: observations.length + 1,
+			sentAt,
+			receivedAt,
+			startWindow: Math.floor(sentAt / 60_000),
+			endWindow: Math.floor(receivedAt / 60_000),
+			status: response.status(),
+			retryAfter: headers["retry-after"] ?? null,
+			cacheControl: headers["cache-control"] ?? null,
+			serverDate: headers.date ?? null,
+			errorKind,
+		});
+	};
 	try {
-		// An existing attempt rejects duplicate creation, but still uses the bucket.
-		for (let index = 0; index < 9; index += 1) {
-			const duplicate = await context.request.post(request.url(), {
+		// Isolate this intentional exhaustion from the other real-rate-limit tests.
+		localClient.setIp(configuredClientIp);
+		await page.goto("/");
+		await expect(
+			page.locator(".kelsier-page[data-hydrated='true']"),
+		).toBeVisible();
+		const creation = page.waitForResponse(
+			(response) => response.request().method() === "POST",
+		);
+		const initialSentAt = Date.now();
+		await page.getByRole("button", { name: "Start and save progress" }).click();
+		const created = await creation;
+		await observe(created, initialSentAt);
+		expect(created.status()).toBe(200);
+		const request = created.request();
+		const url = new URL(request.url());
+		endpoint = `${url.origin}${url.pathname}`;
+		const headers = await request.allHeaders();
+		const clientIp = headers["cf-connecting-ip"];
+		capturedClientIp = clientIp?.startsWith("192.0.2.")
+			? clientIp
+			: clientIp
+				? "non-test-address"
+				: null;
+		ownerCookiePresent = (await context.cookies(request.url())).some(
+			(cookie) => cookie.name === "kelsier_guest",
+		);
+		for (const name of ["cookie", "host", "content-length"])
+			delete headers[name];
+		try {
+			// An existing attempt rejects duplicate creation, but still uses the bucket.
+			for (let index = 0; index < 9; index += 1) {
+				const sentAt = Date.now();
+				const duplicate = await context.request.post(request.url(), {
+					headers,
+					data: request.postData() ?? "",
+				});
+				await observe(duplicate, sentAt);
+				expect(duplicate.status()).toBe(409);
+				expect(duplicate.headers()["cache-control"]).toContain("no-store");
+			}
+			const sentAt = Date.now();
+			const throttled = await context.request.post(request.url(), {
 				headers,
 				data: request.postData() ?? "",
 			});
-			expect(duplicate.status()).toBe(409);
-			expect(duplicate.headers()["cache-control"]).toContain("no-store");
+			await observe(throttled, sentAt);
+			expect(throttled.status()).toBe(429);
+			expect(throttled.headers()["retry-after"]).toBe("60");
+			expect(throttled.headers()["cache-control"]).toContain("no-store");
+		} finally {
+			await page.getByRole("button", { name: "Delete saved attempt" }).click();
+			await page.getByRole("button", { name: "Confirm deletion" }).click();
+			await expect(
+				page.getByRole("button", { name: "Start and save progress" }),
+			).toBeVisible();
 		}
-		const throttled = await context.request.post(request.url(), {
-			headers,
-			data: request.postData() ?? "",
-		});
-		expect(throttled.status()).toBe(429);
-		expect(throttled.headers()["retry-after"]).toBe("60");
-		expect(throttled.headers()["cache-control"]).toContain("no-store");
 	} finally {
-		await page.getByRole("button", { name: "Delete saved attempt" }).click();
-		await page.getByRole("button", { name: "Confirm deletion" }).click();
-		await expect(
-			page.getByRole("button", { name: "Start and save progress" }),
-		).toBeVisible();
+		// Client timestamps bracket server work; they do not prove its window.
+		// Attach only selected metadata, never cookies, capabilities or RPC bodies.
+		await testInfo.attach("rate-limit-diagnostics", {
+			body: JSON.stringify(
+				{
+					browserName,
+					configuredClientIp,
+					endpoint,
+					capturedClientIp,
+					ownerCookiePresent,
+					observations,
+				},
+				null,
+				2,
+			),
+			contentType: "application/json",
+		});
 	}
 });

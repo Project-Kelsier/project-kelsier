@@ -6,6 +6,16 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ## [Unreleased]
 
+## [0.4.17] - Public release pending
+
+Installer and TypeScript script-tooling hardening, plus rate-limit test diagnostics. Version assignment and merging do not deploy this build or authorize public release.
+
+### Changed
+
+- Updated integrity-pinned pnpm to 12.30.1 and tsx to 4.23.16 for installer, command-shim and transform-cache hardening while retaining dependency trust and maturity policies.
+- Reviewed Corepack 0.37.0 credential handling and updated local setup guidance to the validated release.
+- Added safe rate-limit test diagnostics for request timing, status and known error categories without changing the real limits, expected statuses or retry policy.
+
 ## [0.4.16] - Public release pending
 
 Node and dependency security baseline. Version assignment and merging do not deploy this build or authorize public release.
