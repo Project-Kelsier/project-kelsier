@@ -93,7 +93,7 @@ If a package registry does not publish signing keys, pnpm may skip signature ver
 
 ### Vulnerability Audit
 
-CI runs `pnpm audit --audit-level high` independently of signature verification. Signatures establish package provenance and integrity; the vulnerability audit checks the resolved graph against known advisories. Neither check replaces the other.
+CI runs `pnpm audit --audit-level moderate` independently of signature verification. Signatures establish package provenance and integrity; the vulnerability audit checks the resolved graph against known advisories. Neither check replaces the other.
 
 Dependency maintenance should also inspect lower-severity findings locally. If a compatible fix does not exist, document the residual risk and upstream blocker instead of forcing an incompatible transitive major version.
 
