@@ -30,7 +30,7 @@ Before tagging a release, prepare the seeded local database and matching Playwri
 ```bash
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm audit signatures
-pnpm audit --audit-level high
+pnpm audit --audit-level moderate
 pnpm rebuild
 pnpm version:check
 pnpm check
