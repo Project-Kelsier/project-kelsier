@@ -15,11 +15,22 @@ The maintainer confirmed these roles and approved temporarily sharing the existi
 
 Both Hyperdrive configurations disable query caching. Dummy production uses an origin connection limit of five to limit its additional pool demand. No credentials belong in this table or a committed deployment config.
 
-Historical deployment evidence on 2026-10-16: merged commit `1b369ae` (app `0.4.4`) was active at 100% on staging as Worker version `93095658-3eec-44c4-8d14-7e7050a043a0` and dummy production as `272b20c5-89d6-4df3-ae2b-9986e249d5fc`. Both sites passed hosted checks for page responses, no-store headers, secure guest cookies, cross-site/anonymous write rejection, completion and reload, exactly one resume, and deletion. Disposable test attempts were removed. The shared database already had all 13 reviewed migrations; no hosted migration or seed was needed. API verification confirmed staging's daily cron and an empty dummy-production schedule. The November 16 staging-only record below supersedes this staging version. These checks verify configuration, not execution of the next scheduled cleanup or the independent reviewer launch gate.
+### November 22 deployment checkpoint
+
+The latest recorded hosted verification is **2026-11-22**, after PR #50 merged. Both accounts received the same **0.4.14** build from main commit `f08a62f3d9b960e7374dcd2fbbb1660b0b1c8036`, with dashboard variables preserved. At that checkpoint, each version served 100% of traffic:
+
+| Target           | Verified Worker version                | Previous version / rollback target     |
+| ---------------- | -------------------------------------- | -------------------------------------- |
+| Staging          | `0d900e23-6832-4137-943f-6ec8055b8f44` | `fc204b99-06ca-4b34-ba97-4c7dc5a9076a` |
+| Dummy production | `8b26ad6a-65df-4749-8a2c-a3a1db1fccc5` | `272b20c5-89d6-4df3-ae2b-9986e249d5fc` |
+
+Metadata checks verified the account-specific Hyperdrives, both rate-limit bindings, unchanged compatibility settings, staging's daily cron and no dummy-production cron. Hosted checks on both URLs passed for version rendering, hydration, private/no-store pages, secure guest cookies, answer persistence, completion/reload, one resume, deletion, cross-site rejection (403), anonymous rejection (404) and an owned retry (200). Two disposable attempts per target were removed; no hosted migration or seed was performed. These are dated observations, not a new verification of current availability, ongoing cleanup execution or independent reviewer approval. Public launch remains on hold.
+
+Historical deployment evidence on 2026-10-16: merged commit `1b369ae` (app `0.4.4`) was active at 100% on staging as Worker version `93095658-3eec-44c4-8d14-7e7050a043a0` and dummy production as `272b20c5-89d6-4df3-ae2b-9986e249d5fc`. Both sites passed hosted checks for page responses, no-store headers, secure guest cookies, cross-site/anonymous write rejection, completion and reload, exactly one resume, and deletion. Disposable test attempts were removed. The shared database already had all 13 reviewed migrations; no hosted migration or seed was needed. API verification confirmed staging's daily cron and an empty dummy-production schedule. Later deployment checkpoints supersede these versions. These checks verify configuration, not execution of the next scheduled cleanup or the independent reviewer launch gate.
 
 ### Deploying the same build to both accounts
 
-Staging-only driver verification on 2026-11-16: app **0.4.10** from `chore/postgres4-compatibility` was deployed as Worker version `fc204b99-06ca-4b34-ba97-4c7dc5a9076a`. This is a pre-merge Postgres.js 4.1.1 candidate based on the merged 0.4.8 routine stack; the separate Cloudflare 0.4.9 tooling PR is not included. Hosted checks passed through staging Hyperdrive for private page responses, secure guest cookies, cross-site/anonymous rejection, saved answers, completion/reload, single resume and deletion. Both owned synthetic attempts were removed. No schema/seed change was made. Dummy production retains its previously recorded 0.4.4 deployment. Staging preserved its Hyperdrive, rate-limit bindings and daily cron; this check does not verify execution of the next cleanup invocation or authorize public launch. The prior staging version `93095658-3eec-44c4-8d14-7e7050a043a0` is the recorded rollback target.
+Historical staging-only driver verification on 2026-11-16: app **0.4.10** from `chore/postgres4-compatibility` was deployed as Worker version `fc204b99-06ca-4b34-ba97-4c7dc5a9076a`. This was a pre-merge Postgres.js 4.1.1 candidate based on the merged 0.4.8 routine stack; the separate Cloudflare 0.4.9 tooling PR was not included. Hosted checks passed through staging Hyperdrive for private page responses, secure guest cookies, cross-site/anonymous rejection, saved answers, completion/reload, single resume and deletion. Both owned synthetic attempts were removed. No schema/seed change was made. At that checkpoint, dummy production retained its 0.4.4 deployment. Staging preserved its Hyperdrive, rate-limit bindings and daily cron; this check did not verify execution of the next cleanup invocation or authorize public launch. The then-recorded staging rollback target was `93095658-3eec-44c4-8d14-7e7050a043a0`; use the latest checkpoint above for the November 22 rollback targets.
 
 `wrangler.jsonc` remains the staging configuration. Build once with `pnpm build`, then validate with `pnpm worker:check` and preview the result. After verifying the authenticated account, deploy staging with `CLOUDFLARE_ACCOUNT_ID` set to its ID. Preserve dashboard variables with `--keep-vars`.
 
@@ -29,7 +40,11 @@ Dummy production needs a derived config because Hyperdrive IDs belong to their C
 node --input-type=module -e "import fs from 'node:fs'; import path from 'node:path'; const c=JSON.parse(fs.readFileSync('dist/server/wrangler.json','utf8')); c.account_id='6015d7a8e1e0a004f327dc612cdd50b1'; c.main=path.resolve('dist/server',c.main); c.assets.directory=path.resolve('dist/server',c.assets.directory); c.hyperdrive=[{binding:'HYPERDRIVE',id:'fb35dd8042e34e078d63b3f15f315c07'}]; c.triggers={crons:[]}; c.workers_dev=true; delete c.configPath; delete c.userConfigPath; fs.mkdirSync('.wrangler/dummy-production',{recursive:true}); fs.writeFileSync('.wrangler/dummy-production/wrangler.json',JSON.stringify(c,null,2));"
 ```
 
-Use a Wrangler login with access to the dummy-production account. Locally, the `curiousphreak` auth profile holds that login; profile credentials remain in Wrangler's credential store. Clear any staging `CLOUDFLARE_ACCOUNT_ID` override before running:
+Use a Wrangler login with access to the dummy-production account. Locally, the `curiousphreak` auth profile holds that login; profile credentials remain in Wrangler's credential store.
+
+With the reviewed Wrangler 4.166.0 CLI, renew a named login with `pnpm exec wrangler auth create curiousphreak`. `pnpm exec wrangler auth list` lists profile names; verify access to the intended account before deployment. `wrangler login` refreshes the default/global login, while `wrangler whoami` reports the currently active profile; neither accepts `--profile`. Use `--profile curiousphreak` on the supported deployment/version commands below; never paste credentials into tracked files or logs.
+
+Clear any staging `CLOUDFLARE_ACCOUNT_ID` override before running:
 
 ```bash
 pnpm exec wrangler deploy --profile curiousphreak --config .wrangler/dummy-production/wrangler.json --dry-run

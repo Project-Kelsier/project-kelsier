@@ -11,7 +11,7 @@ This repo expects:
 Docker Desktop must be running before `pnpm dev`. The command starts and waits for local PostgreSQL, applies migrations, runs the idempotent seed, and then starts Vite. It refuses to prepare a hosted `DATABASE_URL`. Use `pnpm dev:app` only when the local database is already prepared and you intentionally want to start Vite directly.
 
 The Node requirement and pnpm pin are declared in [`package.json`](./package.json).
-[`.nvmrc`](./.nvmrc) pins Node 26.13.1 LTS, the tested baseline used by local version managers and CI. `package.json` requires `>=26.13.1 <27.0.0` to include the [November 11, 2026 Node security fixes](https://nodejs.org/en/blog/release/v26.13.1/); upgrade older Node 26 installations before running repository tooling. Node is the development/CI runtime, while deployed Workers use Cloudflare's runtime.
+[`.nvmrc`](./.nvmrc) pins Node 26.14.0 LTS, the tested baseline used by local version managers and CI. This [routine LTS update](https://nodejs.org/en/blog/release/v26.14.0/) does not raise the security minimum: `package.json` requires `>=26.13.1 <27.0.0` to include the [November 11, 2026 Node security fixes](https://nodejs.org/en/blog/release/v26.13.1/). Upgrade older Node 26 installations before running repository tooling. Node is the development/CI runtime, while deployed Workers use Cloudflare's runtime.
 
 Node 26 no longer bundles Corepack. Install the reviewed Corepack release and enable pnpm before installing project dependencies:
 
