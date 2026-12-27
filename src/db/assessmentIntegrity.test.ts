@@ -920,9 +920,11 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
 					await expect(
 						reserved`select pg_temp.kelsier_driver_fail()`,
 					).rejects.toMatchObject({ code: "26000" });
-					const count = await reserved`select last_value::integer as executions
+					const count =
+						await reserved`select last_value::integer as executions, is_called
 						from pg_temp.kelsier_driver_execution_count`;
-					expect(count[0].executions).toBe(1);
+					// last_value starts at 1 even before the first nextval call.
+					expect(count[0]).toMatchObject({ executions: 1, is_called: true });
 					const recovered = await reserved`select ${7}::integer as value`;
 					expect(recovered[0].value).toBe(7);
 				} finally {
