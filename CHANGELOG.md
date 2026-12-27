@@ -6,6 +6,15 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ## [Unreleased]
 
+## [0.4.18] - Public release pending
+
+Postgres.js driver reliability and query-validation maintenance. Version assignment and merging do not deploy this build or authorize public release.
+
+### Changed
+
+- Updated Postgres.js from 4.1.1 to 4.3.0 for query validation and prepared-execution, cancellation and queue reliability fixes, preserving the existing Node and Worker client settings.
+- Added local database regressions for prepared-query pool pressure, rollback recovery and execution-time `26000` errors without duplicate side effects.
+
 ## [0.4.17] - Public release pending
 
 Installer and TypeScript script-tooling hardening, plus rate-limit test diagnostics. Version assignment and merging do not deploy this build or authorize public release.
