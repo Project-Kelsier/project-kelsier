@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
+import postgres from "postgres";
 import {
 	afterAll,
 	afterEach,
@@ -47,6 +48,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
 	"assessment integrity in PostgreSQL",
 	() => {
 		let connection: NodeDbConnection;
+		let localConnectionString: string;
 		let versionId: string;
 		let sessionId: string;
 		let tokenHash: string;
@@ -65,6 +67,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
 					"Database integrity tests require local kelsier_dev PostgreSQL.",
 				);
 			}
+			localConnectionString = connectionString;
 			connection = createDbConnection(connectionString);
 		});
 
@@ -845,6 +848,91 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "true")(
 						"assessment_attempts_guest_version_unfinished_unique",
 				},
 			});
+		});
+
+		it("settles prepared queries beyond pool capacity", async () => {
+			// Match Worker pool settings while exercising the Node driver against local PostgreSQL.
+			const driver = postgres(localConnectionString, {
+				fetch_types: false,
+				max: 5,
+				prepare: true,
+			});
+			try {
+				const results = await Promise.all(
+					Array.from(
+						{ length: 12 },
+						(_, index) => driver`select ${index}::integer as value`,
+					),
+				);
+				expect(results.map((rows) => rows[0].value)).toEqual(
+					Array.from({ length: 12 }, (_, index) => index),
+				);
+			} finally {
+				await driver.end();
+			}
+		});
+
+		it("rolls back failed writes and reuses the same connection", async () => {
+			const driver = postgres(localConnectionString, {
+				fetch_types: false,
+				max: 1,
+				prepare: true,
+			});
+			try {
+				await driver`create temporary table kelsier_driver_rollback (value integer)`;
+				const original = await driver`select pg_backend_pid() as pid`;
+				const failure = new Error("Intentional local transaction rollback");
+				await expect(
+					driver.begin(async (transaction) => {
+						await transaction`insert into kelsier_driver_rollback values (${1})`;
+						throw failure;
+					}),
+				).rejects.toBe(failure);
+				const recovered = await driver`select ${42}::integer as value,
+					pg_backend_pid() as pid, count(*)::integer as rows from kelsier_driver_rollback`;
+				expect(recovered[0]).toMatchObject({
+					value: 42,
+					pid: original[0].pid,
+					rows: 0,
+				});
+			} finally {
+				await driver.end();
+			}
+		});
+
+		it("does not execute a prepared query twice when its body raises 26000", async () => {
+			const driver = postgres(localConnectionString, {
+				fetch_types: false,
+				max: 1,
+				prepare: true,
+			});
+			try {
+				const reserved = await driver.reserve();
+				try {
+					// Session-local objects disappear when this dedicated connection closes.
+					// A sequence records executions even when the statement itself fails.
+					await reserved`create temporary sequence kelsier_driver_execution_count`;
+					await reserved`create function pg_temp.kelsier_driver_fail() returns integer
+						language plpgsql as $$ begin
+							perform nextval('pg_temp.kelsier_driver_execution_count');
+							raise exception 'Intentional prepared execution failure' using errcode = '26000';
+						end $$`;
+					await expect(
+						reserved`select pg_temp.kelsier_driver_fail()`,
+					).rejects.toMatchObject({ code: "26000" });
+					const count =
+						await reserved`select last_value::integer as executions, is_called
+						from pg_temp.kelsier_driver_execution_count`;
+					// last_value starts at 1 even before the first nextval call.
+					expect(count[0]).toMatchObject({ executions: 1, is_called: true });
+					const recovered = await reserved`select ${7}::integer as value`;
+					expect(recovered[0].value).toBe(7);
+				} finally {
+					reserved.release();
+				}
+			} finally {
+				await driver.end();
+			}
 		});
 
 		it("rejects an empty questionnaire and a required question without options", async () => {
