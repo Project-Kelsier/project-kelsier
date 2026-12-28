@@ -23,6 +23,8 @@ Stack maintenance, Cloudflare tooling migration and CI diagnostics. Version assi
 - Added configuration-boundary coverage and updated Worker-body probes, generated-file ownership and release-gate coverage for the new tooling.
 - Made deployment scripts build the named target before a prebuilt upload, select matching profiles and refuse automatic provisioning. Experimental retention metadata requests dashboard variable/secret preservation; hosted behavior and deployment checks remain deferred.
 - Updated contributor, database, assessment and hosted-operation documentation for v2.
+- Updated TypeScript to 7.1.2, jsdom to 31.3.0 and the matched Vitest/coverage pair to 5.1.2, retaining the accepted application stack, test configuration, browser-storage ownership and isolation.
+- Coordinated the real rate-limit browser test with the local limiter's minute window before creating an attempt, preserving the original request counts, security assertions, deletion checks and timeout without mutation retries.
 
 ## [0.4.18] - Public release pending
 
