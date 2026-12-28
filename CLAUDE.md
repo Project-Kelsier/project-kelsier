@@ -53,9 +53,9 @@ The harm boundary is a hard product rule. The seeded questionnaire and its dimen
 - **React 19 with TanStack Start, TanStack Router, and Vite.** Start is the framework, Router its file-based routing layer ([`vite.config.ts`](vite.config.ts)).
 - **Vitest 5 with a matched coverage provider**, isolated from the application plugin stack in [`vitest.config.ts`](vitest.config.ts). jsdom owns browser storage without the former Node Web Storage workaround; regression tests enforce ownership and cross-file isolation.
 - **TanStack Start server functions are the API boundary** (`createServerFn`, [`src/server`](src/server)). There is no separate HTTP framework.
-- **Production targets Cloudflare Workers** via Wrangler and `@cloudflare/vite-plugin` in SSR mode — the edge runtime, not Node.
+- **Production targets Cloudflare Workers** via `@cloudflare/vite-plugin` v2 and the project-local `cf` CLI in SSR mode — the edge runtime, not Node. [`cloudflare.config.ts`](cloudflare.config.ts) owns account-specific configuration; builds must select the intended target before deployment.
 - **Drizzle ORM over PostgreSQL.** Local development uses Docker PostgreSQL on `localhost:55432`; hosted access is Neon reached through the Cloudflare **Hyperdrive** binding. Staging and dummy production temporarily share the database through separate account-specific bindings ([database decision](docs/database.md#temporary-shared-hosted-database)).
-- **Cloudflare Cron Triggers perform scheduled cleanup** (`17 3 * * *` in the staging [`wrangler.jsonc`](wrangler.jsonc) → the `scheduled` export in [`src/worker.ts`](src/worker.ts)). Staging alone owns cleanup of the shared database; dummy production has no cron. No queue system or external job runner.
+- **Cloudflare Cron Triggers perform scheduled cleanup** (`17 3 * * *` in the staging mode of [`cloudflare.config.ts`](cloudflare.config.ts) → the `scheduled` export in [`src/worker.ts`](src/worker.ts)). Staging alone owns cleanup of the shared database; dummy production has no cron. No queue system or external job runner.
 - Native Workers rate limiting (`ASSESSMENT_ATTEMPT_RATE_LIMITER` and `ASSESSMENT_ACTIVITY_RATE_LIMITER`), Tailwind v4, Biome, Vitest, Playwright.
 
 **Not part of the current architecture.** Bun, Hono, Braintrust, Inngest, and a multi-package workspace layout are not installed dependencies, implemented services, or part of the tracked architecture — they appear in this repository only as named exclusions. If a task assumes any of them, verify against `package.json` and tracked source before building, and confirm the intent before introducing one. A comment in [`src/db/schema/aiInsights.ts`](src/db/schema/aiInsights.ts) records the intended background-job direction as Cloudflare Queues or Workflows, keeping that path platform-native.
@@ -99,9 +99,9 @@ pnpm dev              # Prepare local PostgreSQL, then start Vite on port 3000
 pnpm dev:app          # Start Vite on port 3000 without database preparation
 pnpm build            # Production build
 pnpm preview          # Build, then run the local deployment preview
-pnpm run deploy --keep-vars # Authorized staging deploy; preserve dashboard variables
+pnpm run deploy           # Build and deploy to Cloudflare
 pnpm cf-typegen       # Regenerate Cloudflare binding and runtime API types
-pnpm worker:check     # Wrangler dry run; validates the bundle without publishing
+pnpm worker:check     # Offline cf dry run of the existing build; no publishing
 
 pnpm check            # Biome lint + format check (the CI gate)
 pnpm format           # Biome format, writing fixes
@@ -128,7 +128,7 @@ Non-obvious safety behaviour:
 - `pnpm dev` needs a running Docker engine with Docker Compose. [`scripts/prepare-dev.mjs`](scripts/prepare-dev.mjs) starts and waits for PostgreSQL, migrates, seeds, then starts Vite — and **refuses to prepare a non-local `DATABASE_URL`**. `pnpm dev:app` bypasses all of it.
 - `pnpm db:seed` refuses non-local databases unless `ALLOW_SEED=true` is set explicitly.
 - `pnpm db:generate` writes generated SQL under [`drizzle/migrations`](drizzle/migrations) — review it before applying anywhere, and never apply unreviewed to hosted Neon.
-- `pnpm run deploy --keep-vars` publishes to Cloudflare while preserving dashboard variables. Prefer `pnpm preview` and `pnpm worker:check` first, and get explicit approval before running it.
+- `pnpm run deploy` publishes to Cloudflare. Prefer `pnpm preview` and `pnpm worker:check` first, and get explicit approval before running it.
 - Dependency installation enforces a strict 24-hour release-age gate, fail-closed publication metadata, trust-downgrade rejection, and transitive exotic-source blocking. Investigate policy failures; do not weaken these controls merely to make an install pass.
 
 Local default: `postgres://kelsier:kelsier@localhost:55432/kelsier_dev`.

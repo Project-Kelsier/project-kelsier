@@ -11,7 +11,7 @@
 			"**",
 			"!.claude",
 			"!src/routeTree.gen.ts",
-			"!worker-configuration.d.ts",
+			"!.cloudflare/types",
 			"!drizzle/migrations/meta"
 		]
 	},

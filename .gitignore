@@ -9,6 +9,10 @@ dist-ssr
 .nitro
 .tanstack
 .wrangler
+.cloudflare/*
+!.cloudflare/types/
+.cloudflare/types/*
+!.cloudflare/types/index.d.ts
 .output
 .vinxi
 __unconfig*

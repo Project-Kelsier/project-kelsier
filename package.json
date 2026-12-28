@@ -15,9 +15,9 @@
 		"dev:app": "vite dev --port 3000",
 		"build": "vite build",
 		"preview": "pnpm build && vite preview",
-		"deploy": "pnpm build && wrangler deploy",
-		"cf-typegen": "wrangler types",
-		"worker:check": "wrangler deploy --dry-run",
+		"deploy": "pnpm run build:staging && cf deploy --prebuilt --mode staging --profile mindphreak --no-provision",
+		"cf-typegen": "cf workers types",
+		"worker:check": "cf deploy --prebuilt --dry-run",
 		"lint": "biome lint .",
 		"format": "biome format --write .",
 		"check": "biome check .",
@@ -32,7 +32,10 @@
 		"db:seed": "tsx scripts/seed.ts",
 		"version:show": "node -p \"require('./package.json').version\"",
 		"version:check": "node scripts/check-version-metadata.mjs",
-		"ci": "pnpm check && pnpm typecheck && pnpm test && pnpm build"
+		"ci": "pnpm check && pnpm typecheck && pnpm test && pnpm build",
+		"build:staging": "vite build --mode staging",
+		"build:dummy-production": "vite build --mode dummy-production",
+		"deploy:dummy-production": "pnpm run build:dummy-production && cf deploy --prebuilt --mode dummy-production --profile curiousphreak --no-provision"
 	},
 	"dependencies": {
 		"@tailwindcss/vite": "^4.3.5",
@@ -51,7 +54,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.12",
-		"@cloudflare/vite-plugin": "^1.70.1",
+		"@cloudflare/vite-plugin": "2.2.3",
 		"@playwright/test": "^1.66.1",
 		"@tanstack/devtools-vite": "0.8.8",
 		"@testing-library/dom": "^10.4.2",
@@ -68,6 +71,6 @@
 		"typescript": "^7.0.2",
 		"vite": "^8.4.6",
 		"vitest": "5.1.1",
-		"wrangler": "^4.166.0"
+		"cf": "1.4.0"
 	}
 }

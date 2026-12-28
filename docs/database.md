@@ -52,7 +52,7 @@ DATABASE_URL=postgres://kelsier:kelsier@localhost:55432/kelsier_dev
 
 Do not run destructive development commands against Neon. Hosted Neon connection strings are secrets and must stay out of committed files, logs, screenshots, and PR descriptions.
 
-`wrangler.jsonc` supplies the non-secret Docker URL as the Hyperdrive binding's `localConnectionString`. Local Worker requests therefore connect directly to Docker; they do not use the deployed Hyperdrive service or hosted Neon. An environment-specific `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` value can override it when needed.
+`cloudflare.config.ts` supplies the non-secret Docker URL as the Hyperdrive binding's `dev.connectionString`. Local Worker requests therefore connect directly to Docker; they do not use the deployed Hyperdrive service or hosted Neon. An environment-specific `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` value can override it when needed.
 
 ## Daily Development
 

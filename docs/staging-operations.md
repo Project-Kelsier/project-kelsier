@@ -1,6 +1,6 @@
 # Hosted staging and dummy-production operations
 
-Cloudflare's Vite build emits server source maps under `dist/server` and enables their diagnostic upload in the generated Wrangler configuration. Static assets remain `dist/client`; never copy server maps into that public directory. Inspect generated code and maps for credentials or `.env` sources before deployment. This diagnostic behavior does not change account bindings, compatibility settings or the staging-only cleanup schedule.
+The Cloudflare Vite plugin v2 writes deployable output to `.cloudflare/output/v1`. Server code/maps are in `workers/default/bundle`; public assets are in `workers/default/assets`. Never copy server maps into public assets. Inspect generated code and maps for credentials or `.env` sources before deployment. The new local tooling does not establish that a v2 build has been deployed; the hosted checkpoint below remains historical evidence.
 
 The maintainer explicitly placed public launch on hold on 2026-09-12. These operations cover staging and dummy production; neither label authorizes public launch or promotion. The decision table remains in [assessment-mvp.md](assessment-mvp.md#public-launch-gate). The repository version in [`package.json`](../package.json) may be newer than the last recorded hosted deployment.
 
@@ -32,26 +32,38 @@ Historical deployment evidence on 2026-10-16: merged commit `1b369ae` (app `0.4.
 
 Historical staging-only driver verification on 2026-11-16: app **0.4.10** from `chore/postgres4-compatibility` was deployed as Worker version `fc204b99-06ca-4b34-ba97-4c7dc5a9076a`. This was a pre-merge Postgres.js 4.1.1 candidate based on the merged 0.4.8 routine stack; the separate Cloudflare 0.4.9 tooling PR was not included. Hosted checks passed through staging Hyperdrive for private page responses, secure guest cookies, cross-site/anonymous rejection, saved answers, completion/reload, single resume and deletion. Both owned synthetic attempts were removed. No schema/seed change was made. At that checkpoint, dummy production retained its 0.4.4 deployment. Staging preserved its Hyperdrive, rate-limit bindings and daily cron; this check did not verify execution of the next cleanup invocation or authorize public launch. The then-recorded staging rollback target was `93095658-3eec-44c4-8d14-7e7050a043a0`; use the latest checkpoint above for the November 22 rollback targets.
 
-`wrangler.jsonc` remains the staging configuration. Build once with `pnpm build`, then validate with `pnpm worker:check` and preview the result. After verifying the authenticated account, deploy staging with `CLOUDFLARE_ACCOUNT_ID` set to its ID. Preserve dashboard variables with `--keep-vars`.
+[`cloudflare.config.ts`](../cloudflare.config.ts) now owns both targets. `staging` selects mindphreak and its cleanup schedule; `dummy-production` selects curiousphreak and has no scheduled cleanup. Default development/production build modes select staging. Build each target separately: v2 records the account and mode in its output, and rejects a conflicting account override rather than retargeting that artifact. Remove an inherited `CLOUDFLARE_ACCOUNT_ID` override or ensure it matches the selected target.
 
-Dummy production needs a derived config because Hyperdrive IDs belong to their Cloudflare account and it must not duplicate the shared cleanup cron. After every build, regenerate an ignored config from `dist/server/wrangler.json`, retaining the built Worker/module settings and rate-limit bindings. The following Node command works from the repository root:
-
-```bash
-node --input-type=module -e "import fs from 'node:fs'; import path from 'node:path'; const c=JSON.parse(fs.readFileSync('dist/server/wrangler.json','utf8')); c.account_id='6015d7a8e1e0a004f327dc612cdd50b1'; c.main=path.resolve('dist/server',c.main); c.assets.directory=path.resolve('dist/server',c.assets.directory); c.hyperdrive=[{binding:'HYPERDRIVE',id:'fb35dd8042e34e078d63b3f15f315c07'}]; c.triggers={crons:[]}; c.workers_dev=true; delete c.configPath; delete c.userConfigPath; fs.mkdirSync('.wrangler/dummy-production',{recursive:true}); fs.writeFileSync('.wrangler/dummy-production/wrangler.json',JSON.stringify(c,null,2));"
-```
-
-Use a Wrangler login with access to the dummy-production account. Locally, the `curiousphreak` auth profile holds that login; profile credentials remain in Wrangler's credential store.
-
-With the reviewed Wrangler 4.166.0 CLI, renew a named login with `pnpm exec wrangler auth create curiousphreak`. `pnpm exec wrangler auth list` lists profile names; verify access to the intended account before deployment. `wrangler login` refreshes the default/global login, while `wrangler whoami` reports the currently active profile; neither accepts `--profile`. Use `--profile curiousphreak` on the supported deployment/version commands below; never paste credentials into tracked files or logs.
-
-Clear any staging `CLOUDFLARE_ACCOUNT_ID` override before running:
+These commands only build and validate locally, without credentials or API requests:
 
 ```bash
-pnpm exec wrangler deploy --profile curiousphreak --config .wrangler/dummy-production/wrangler.json --dry-run
-pnpm exec wrangler deploy --profile curiousphreak --config .wrangler/dummy-production/wrangler.json --keep-vars
+pnpm build:staging
+pnpm worker:check
+pnpm build:dummy-production
+pnpm worker:check
 ```
 
-Do not deploy the unmodified staging build config to the second account. Record the previous and new Worker version IDs, verify the active deployment and bindings, and smoke-test each hostname using only disposable guest attempts. Check pages, secure cookies, persistence, deletion, and cross-site/anonymous write rejection. Apply any reviewed shared-schema migration once, not once per account. Do not promote either site publicly through this procedure.
+The complete deployment scripts can also be checked offline with `pnpm run deploy --dry-run` and `pnpm run deploy:dummy-production --dry-run`. They build the named target explicitly, then call `cf deploy --prebuilt` with the matching profile and `--no-provision`; missing resource identifiers must fail instead of creating resources. This avoids the pinned CLI's observed rejection of forwarding `--mode` to its detected Vite build command. Always include `run`: bare `pnpm deploy` is pnpm's workspace-packaging command, not this project's deployment script. Successful dry runs do not verify authentication, hosted resource access or actual variable preservation.
+
+Inspect `.cloudflare/output/v1/config.json` for the account/mode and `workers/default/worker.config.json` for bindings, cron and retention metadata. `pnpm preview` builds the default staging target before preview; use `pnpm exec vite preview` immediately after a named build to preview that build without changing its mode. Runtime Hyperdrive local overrides still point to Docker, never hosted Neon.
+
+The project-local `cf` CLI has its own named authentication profiles; do not assume the old Wrangler login has been imported. After separately authorized sign-in, create the intended profiles with `pnpm exec cf auth create mindphreak` and `pnpm exec cf auth create curiousphreak`. List local profiles with `pnpm exec cf auth list`. Credentials stay in the CLI's credential store, never in tracked files or logs. Authentication and deployment were not performed during the local migration.
+
+Only after explicit deployment approval and account/rollback verification, build and deploy one target at a time:
+
+```bash
+pnpm build:staging
+pnpm worker:check
+pnpm exec cf deploy --prebuilt --mode staging --profile mindphreak --no-provision
+
+pnpm build:dummy-production
+pnpm worker:check
+pnpm exec cf deploy --prebuilt --mode dummy-production --profile curiousphreak --no-provision
+```
+
+`cf` has no `--keep-vars` flag. The config explicitly retains `plain_text`, `json`, `secret_text` and `secret_key` through the supported `unsafe.metadata.keep_bindings` upload hook, matching the old variable/secret preservation behavior. Inspect those four values in each offline dry run; the CLI labels this metadata hook experimental. Local inspection does not replace a separately authorized staging verification of actual retained dashboard variables and secrets before dummy-production promotion.
+
+Do not edit account IDs in generated output or reuse a staging artifact for the other account. Record the previous and new Worker version IDs, verify active deployment/bindings, and smoke-test each hostname using only disposable guest attempts. Check private pages, secure cookies, persistence, deletion, and cross-site/anonymous write rejection. Apply any separately reviewed shared-schema migration once, not once per account. Rollback must restore the recorded previous Worker version in the same account, preserving bindings and staging-only cron; use the authenticated CLI/dashboard only with explicit authorization. Neither this procedure nor a merged tooling PR authorizes public launch.
 
 ## Cleanup verification
 

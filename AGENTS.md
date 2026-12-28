@@ -22,7 +22,7 @@ This repo should be easy for a new contributor to understand without private con
 ## Repo Snapshot
 
 - Framework: TanStack Start with React 19, Vite, and TanStack Router.
-- Deployment target: Cloudflare Workers via Wrangler and the Cloudflare Vite plugin.
+- Deployment target: Cloudflare Workers via the Cloudflare Vite plugin v2 and project-local `cf` CLI.
 - Styling: Tailwind CSS v4, global baseline CSS in [`src/styles.css`](src/styles.css), and Kelsier-specific authored CSS in [`src/styles/kelsier.css`](src/styles/kelsier.css).
 - Database: Drizzle ORM with PostgreSQL. Local development uses Docker Compose PostgreSQL on `localhost:55432`; Neon remains the hosted staging/production database target.
 - Testing: Vitest for unit tests and Playwright for end-to-end coverage. Review UI through the running app.
@@ -309,6 +309,7 @@ If you cannot run a check locally, say so explicitly in your handoff and explain
 - [`VERSIONING.md`](VERSIONING.md) defines the release policy and checklist.
 - Release-relevant changes must update both `package.json` `version` and [`CHANGELOG.md`](CHANGELOG.md); CI enforces this with `pnpm version:check`.
 - The app reads the version through [`src/lib/version.ts`](src/lib/version.ts), which is populated by Vite from `package.json`.
+- Evaluate the version increase against the PR base. A coordinated upgrade PR can contain multiple implementation commits under one app version; do not bump again for each phase unless the maintainer requests it.
 
 ### Vite And Vitest
 
@@ -319,11 +320,11 @@ If you cannot run a check locally, say so explicitly in your handoff and explain
 
 ### Cloudflare Workers
 
-- [`wrangler.jsonc`](wrangler.jsonc) is the source of truth for Cloudflare deployment configuration and bindings.
-- [`worker-configuration.d.ts`](worker-configuration.d.ts) contains Wrangler-generated binding and runtime API types. Refresh it with `pnpm cf-typegen` after changing bindings, compatibility dates/flags, or Wrangler. Runtime declarations may change after a Wrangler upgrade even when bindings are unchanged; review and commit the generated diff without hand-editing it. See [Cloudflare's type-generation guidance](https://developers.cloudflare.com/workers/languages/typescript/).
+- [`cloudflare.config.ts`](cloudflare.config.ts) owns Worker configuration and bindings. `staging` (and default local/build modes) selects mindphreak; `dummy-production` selects curiousphreak's account/Hyperdrive and omits cleanup cron. Build each hosted mode separately; do not edit built account IDs or reuse a build for another account.
+- [`.cloudflare/types/index.d.ts`](.cloudflare/types/index.d.ts) contains generated binding/runtime types. Vite dev/build and `pnpm cf-typegen` regenerate it. Review and commit changes after binding, compatibility or Cloudflare tooling changes; never hand-edit generated declarations. The compiler includes this file explicitly and Biome excludes it.
 - Prefer `pnpm preview` before `pnpm run deploy` when validating runtime changes.
-- Run `pnpm worker:check` after Worker entrypoint or deployment-configuration changes. It performs a Wrangler dry run without deploying.
-- Cloudflare's Vite plugin emits server source maps and enables diagnostic upload in the generated deployment configuration. Keep maps outside `dist/client` and inspect them for embedded secrets or environment-file sources. Generated declarations and source maps do not authorize new platform features or deployment.
+- Run `pnpm worker:check` after a build. It runs `cf deploy --prebuilt --dry-run` without API requests or deployment, validating the account/mode recorded in `.cloudflare/output/v1`. A conflicting account override fails rather than retargeting an artifact.
+- Cloudflare emits server maps in `.cloudflare/output/v1/workers/default/bundle`, separate from public `assets`. Inspect code/maps for secrets and environment-file sources. Configuration supplies dashboard variable/secret retention through `unsafe.metadata.keep_bindings`, an experimental upload metadata hook matching the former keep-vars binding kinds; verify the actual dry-run metadata. Local checks do not prove hosted preservation. Staging validation requires separate authorization before dummy-production promotion.
 
 ### Drizzle And PostgreSQL
 
@@ -367,18 +368,18 @@ If you cannot run a check locally, say so explicitly in your handoff and explain
 
 Some files are generated or tool-owned. Treat them according to their owner and commit policy.
 
-| Path                                                                  | Owner                  | Commit? | Notes                                                                                          |
-| --------------------------------------------------------------------- | ---------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| [`drizzle/migrations/*.sql`](drizzle/migrations)                      | Drizzle Kit            | Yes     | Generated by `pnpm db:generate`; review SQL before applying it anywhere.                       |
-| [`drizzle/migrations/meta/*.json`](drizzle/migrations/meta)           | Drizzle Kit            | Yes     | Migration metadata; keep aligned with generated SQL and do not hand-edit casually.             |
-| [`worker-configuration.d.ts`](worker-configuration.d.ts)              | Wrangler               | Yes     | Regenerate after binding, compatibility date/flag, or Wrangler changes.                        |
-| [`pnpm-lock.yaml`](pnpm-lock.yaml)                                    | pnpm                   | Yes     | Commit when dependencies or package-manager resolution change.                                 |
-| [`src/routeTree.gen.ts`](src/routeTree.gen.ts)                        | TanStack Router        | Yes     | Runtime route tree; regenerate through TanStack tooling and never hand-edit it.                |
-| `.claude/`                                                            | Claude Code            | No      | Local Claude Code settings only.                                                               |
-| `.env`                                                                | Developer-local config | No      | Local secrets/config only. Document names and safe defaults in [`.env.example`](.env.example). |
-| `node_modules/`, `.pnpm-store/`                                       | pnpm                   | No      | Local dependency install/cache output.                                                         |
-| `dist/`, `.output/`, `.wrangler/`, `.tanstack/`, `.nitro/`, `.vinxi/` | Build/runtime tools    | No      | Local generated build, preview, and tool state.                                                |
-| `coverage/`, `playwright-report/`, `test-results/`                    | Test tools             | No      | Local test and coverage output.                                                                |
+| Path                                                                                                               | Owner                  | Commit? | Notes                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------ | ---------------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| [`drizzle/migrations/*.sql`](drizzle/migrations)                                                                   | Drizzle Kit            | Yes     | Generated by `pnpm db:generate`; review SQL before applying it anywhere.                       |
+| [`drizzle/migrations/meta/*.json`](drizzle/migrations/meta)                                                        | Drizzle Kit            | Yes     | Migration metadata; keep aligned with generated SQL and do not hand-edit casually.             |
+| [`.cloudflare/types/index.d.ts`](.cloudflare/types/index.d.ts)                                                     | Cloudflare tooling     | Yes     | Generated by dev/build or `pnpm cf-typegen`; never hand-edit.                                  |
+| [`pnpm-lock.yaml`](pnpm-lock.yaml)                                                                                 | pnpm                   | Yes     | Commit when dependencies or package-manager resolution change.                                 |
+| [`src/routeTree.gen.ts`](src/routeTree.gen.ts)                                                                     | TanStack Router        | Yes     | Runtime route tree; regenerate through TanStack tooling and never hand-edit it.                |
+| `.claude/`                                                                                                         | Claude Code            | No      | Local Claude Code settings only.                                                               |
+| `.env`                                                                                                             | Developer-local config | No      | Local secrets/config only. Document names and safe defaults in [`.env.example`](.env.example). |
+| `node_modules/`, `.pnpm-store/`                                                                                    | pnpm                   | No      | Local dependency install/cache output.                                                         |
+| `dist/`, `.output/`, `.wrangler/`, `.cloudflare/output/`, `.cloudflare/state/`, `.tanstack/`, `.nitro/`, `.vinxi/` | Build/runtime tools    | No      | Local build, preview and tool state; only the generated Cloudflare type file is tracked.       |
+| `coverage/`, `playwright-report/`, `test-results/`                                                                 | Test tools             | No      | Local test and coverage output.                                                                |
 
 Keep PR-specific plans, review reports, and speed comparisons untracked under `.wrangler/` or the ignored `docs/pr-*.md` pattern. Lasting workflow and architecture guidance belongs in the tracked documentation.
 
@@ -430,9 +431,9 @@ Avoid PRs that combine:
 - broad file moves plus behavior changes
 - design rewrites plus unrelated cleanup
 
-If a change needs multiple phases, split it into follow-up PRs.
+Keep each phase independently reviewable and validated. A maintainer-approved upgrade programme may use one PR with coherent commits; use follow-up PRs when separate delivery is intended.
 
-For stack maintenance, group compatible routine updates into a useful review boundary rather than creating a PR for every package. Keep architectural tooling migrations, such as a deployment CLI/configuration replacement, separate from routine maintenance. Validate each resulting dependency graph independently; passing checks on the combined graph does not validate an earlier PR boundary.
+For stack maintenance, group compatible routine updates into meaningful commits rather than creating a PR for every package. Keep architectural tooling migrations, such as a deployment CLI/configuration replacement, in a separate commit from routine maintenance. Compiler and test-environment work can form another commit group within the same PR. Validate intermediate dependency graphs and the final PR graph; commit boundaries do not require additional app version bumps.
 
 ## Backward Compatibility
 

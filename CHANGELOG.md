@@ -8,16 +8,21 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ## [0.4.19] - Public release pending
 
-Routine stack maintenance and CI diagnostics. Version assignment and merging do not deploy this build or authorize public release.
+Stack maintenance, Cloudflare tooling migration and CI diagnostics. Version assignment and merging do not deploy this build or authorize public release.
 
 ### Changed
 
 - Updated integrity-pinned pnpm to 12.31.0 and compatible TanStack/Vite packages, preserving release-age, trust, engine and approved-build policies.
 - Updated Postgres.js to 4.4.0, preserving client settings and validating real local database integrity, queued execution, rollback and the Worker client path.
-- Updated Playwright and matching browser revisions, Biome/schema, Node/React types and Lucide without changing the React runtime, Cloudflare toolchain, compiler or unit-test environment.
+- Updated Playwright and matching browser revisions, Biome/schema, Node/React types and Lucide while preserving the existing React runtime.
 - Updated immutable setup-node and Claude Action pins while retaining review-only controls and explicit fork refusal.
 - Retained browser failure traces and CI diagnostics under unique run/attempt paths without adding retries or weakening assertions.
 - Documented meaningful stack-maintenance review boundaries and explicit `pnpm run deploy` invocation to avoid pnpm's built-in workspace-packaging command.
+- Migrated Cloudflare Vite plugin to 2.2.3 and the project-local cf CLI to 1.4.0, replacing Wrangler configuration with typed cloudflare.config.ts and generated .cloudflare/types/index.d.ts declarations.
+- Preserved account-specific Hyperdrives, staging-only cleanup, rate limits and compatibility settings; retired obsolete ws overrides while retaining the independent patched Esbuild override.
+- Added configuration-boundary coverage and updated Worker-body probes, generated-file ownership and release-gate coverage for the new tooling.
+- Made deployment scripts build the named target before a prebuilt upload, select matching profiles and refuse automatic provisioning. Experimental retention metadata requests dashboard variable/secret preservation; hosted behavior and deployment checks remain deferred.
+- Updated contributor, database, assessment and hosted-operation documentation for v2.
 
 ## [0.4.18] - Public release pending
 
