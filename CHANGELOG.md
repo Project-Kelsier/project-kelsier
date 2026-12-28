@@ -6,6 +6,19 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ## [Unreleased]
 
+## [0.4.19] - Public release pending
+
+Routine stack maintenance and CI diagnostics. Version assignment and merging do not deploy this build or authorize public release.
+
+### Changed
+
+- Updated integrity-pinned pnpm to 12.31.0 and compatible TanStack/Vite packages, preserving release-age, trust, engine and approved-build policies.
+- Updated Postgres.js to 4.4.0, preserving client settings and validating real local database integrity, queued execution, rollback and the Worker client path.
+- Updated Playwright and matching browser revisions, Biome/schema, Node/React types and Lucide without changing the React runtime, Cloudflare toolchain, compiler or unit-test environment.
+- Updated immutable setup-node and Claude Action pins while retaining review-only controls and explicit fork refusal.
+- Retained browser failure traces and CI diagnostics under unique run/attempt paths without adding retries or weakening assertions.
+- Documented meaningful stack-maintenance review boundaries and explicit `pnpm run deploy` invocation to avoid pnpm's built-in workspace-packaging command.
+
 ## [0.4.18] - Public release pending
 
 Postgres.js driver reliability and query-validation maintenance. Version assignment and merging do not deploy this build or authorize public release.

@@ -99,7 +99,7 @@ pnpm dev              # Prepare local PostgreSQL, then start Vite on port 3000
 pnpm dev:app          # Start Vite on port 3000 without database preparation
 pnpm build            # Production build
 pnpm preview          # Build, then run the local deployment preview
-pnpm deploy           # Build and deploy to Cloudflare
+pnpm run deploy --keep-vars # Authorized staging deploy; preserve dashboard variables
 pnpm cf-typegen       # Regenerate Cloudflare binding and runtime API types
 pnpm worker:check     # Wrangler dry run; validates the bundle without publishing
 
@@ -128,7 +128,7 @@ Non-obvious safety behaviour:
 - `pnpm dev` needs a running Docker engine with Docker Compose. [`scripts/prepare-dev.mjs`](scripts/prepare-dev.mjs) starts and waits for PostgreSQL, migrates, seeds, then starts Vite — and **refuses to prepare a non-local `DATABASE_URL`**. `pnpm dev:app` bypasses all of it.
 - `pnpm db:seed` refuses non-local databases unless `ALLOW_SEED=true` is set explicitly.
 - `pnpm db:generate` writes generated SQL under [`drizzle/migrations`](drizzle/migrations) — review it before applying anywhere, and never apply unreviewed to hosted Neon.
-- `pnpm deploy` publishes to Cloudflare. Prefer `pnpm preview` and `pnpm worker:check` first, and get explicit approval before running it.
+- `pnpm run deploy --keep-vars` publishes to Cloudflare while preserving dashboard variables. Prefer `pnpm preview` and `pnpm worker:check` first, and get explicit approval before running it.
 - Dependency installation enforces a strict 24-hour release-age gate, fail-closed publication metadata, trust-downgrade rejection, and transitive exotic-source blocking. Investigate policy failures; do not weaken these controls merely to make an install pass.
 
 Local default: `postgres://kelsier:kelsier@localhost:55432/kelsier_dev`.

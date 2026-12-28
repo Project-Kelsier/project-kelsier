@@ -21,6 +21,12 @@ The repository should preserve these defaults unless a reviewed change explicitl
 - Do not let untrusted pull requests save dependency caches used by trusted jobs.
 - Do not grant `id-token: write` to CI jobs that install or execute pull-request-controlled code.
 
+## December 28 routine-maintenance checkpoint
+
+The routine set uses integrity-pinned pnpm 12.31.0, updated compatible TanStack/Vite packages, Postgres.js 4.4.0, matching Playwright browsers, Biome, typings and icons. Cloudflare remains Vite plugin 1.70.1 with Wrangler 4.166.0; all three scoped ws overrides and the independent Esbuild override remain required. TypeScript 7.0.2, jsdom 31.0.1 and matched Vitest/coverage 5.1.1 remain unchanged. The Cloudflare v2 migration and compiler/test-tool refresh are separate later changes.
+
+Independent local validation of this graph passed 168 unit tests, 32 real database cases, all 36 browser cases, production RPC error transport, Worker dry run, 400 streamed-body checks and an actual Worker-driver queued-query/rollback probe. These security and behavioral checks passed again on the prepared working tree. The full audit reports zero findings at every severity, with all 499 registry signatures verified. Existing deprecations remain through legacy tooling; no install-policy exception or incompatible override was added to hide them. Release metadata awaits maintainer approval, followed by exact-head CI and review before merge. No hosted deployment, hosted database mutation or public launch is implied. Earlier dated checkpoints below retain their original versions and counts.
+
 ## December 23 security checkpoint
 
 The initial full audit reported two moderate records for GHSA-rfgr-cjwv-66j6, affecting semver 6.3.1 through Babel and 7.8.5 through Sharp/Miniflare. Their parents' existing ranges admit patched 6.3.2 and 7.8.6. The targeted refresh resolves both patches, removes the obsolete exact 6.3.1 trust exception without adding another, and reports zero findings at every severity. Direct dependency versions and the ws overrides remain unchanged. CI now rejects moderate findings as well; a high-only passing audit was insufficient evidence of closure.
@@ -112,7 +118,7 @@ Prefer clean direct upgrades and a regenerated lockfile over long-lived transiti
 
 ## Dependency Updates
 
-Normal dependency updates should keep PRs small and grouped by ecosystem. Separate npm package updates from GitHub Actions updates.
+Group compatible routine dependency updates and related GitHub Actions changes into useful review boundaries. Keep architectural tooling migrations, such as replacing the Cloudflare configuration and deployment CLI, separate from routine maintenance. Compiler and test-environment updates may form another coherent boundary. Preserve failure evidence and run the applicable security/regression gate on every resulting dependency graph, not only the final combined graph. Do not create a separate PR for every package or routine successful checkpoint.
 
 Do not bypass the release-age cooldown without an explicit maintainer request for a reviewed emergency exception. A security-related task alone is not that exception. Prefer the newest policy-compatible version and document any upstream blocker; never silently weaken install policy to pass an audit.
 
@@ -194,13 +200,13 @@ SHA pinning prevents a moved tag from changing executed workflow code. Version t
 
 ### Review Assistant
 
-The on-demand [Claude workflow](../.github/workflows/claude.yml) uses the job-scoped `GITHUB_TOKEN` with repository contents read access, comment/review write access, and Actions read access. It does not use a repository-write PAT. The mention condition only selects events; the pinned action separately checks the caller's repository write access and human identity. Keep bot and non-write-user exceptions unset.
+The on-demand [Claude workflow](../.github/workflows/claude.yml) uses the job-scoped `GITHUB_TOKEN` with repository contents read access, comment/review write access, and Actions read access. It does not use a repository-write PAT. The mention condition only selects events; the pinned action separately checks the caller's repository write access and human identity. Keep bot and non-write-user exceptions unset. The workflow also sets `allow_fork_prs: false`; a maintainer mention does not override fork refusal.
 
 The initial checkout explicitly selects the default branch without persisted checkout credentials. The action then fetches the PR head and restores its protected configuration paths from a trusted branch. For PRs by authors without write access that target another branch, the action uses the default branch (or an explicitly trusted `base_branch` input) for configuration. Its protections include root `AGENTS.md`, package-manager configuration and paths named by action inputs. Preserve `restrict_untrusted_prs: "true"`; its command deny list is additional protection, not a sandbox.
 
 The workflow overrides the action's auto permission mode with `default`, limits built-in tools to `Read,Glob,Grep`, explicitly denies shell/edit/file-write tools, and uses `--strict-mcp-config` to load only the action-supplied MCP configuration. Comment updates and existing CI inspection remain available. These controls apply to maintainer-authored PRs too. Keep the review-only system instruction, but do not treat prose or an `allowedTools` list as a security boundary.
 
-The action itself still installs tooling, invokes subprocesses, configures Git authentication, and holds the credentials required for review. Tool restrictions are not OS isolation or proof against prompt injection or a compromised upstream action. Review future action changes and any base-branch Claude hooks/MCP configuration before widening access. Never add deployment or database secrets to this job. For forked PRs, prefer an `@claude` conversation comment; GitHub may withhold secrets or token writes on review events.
+The action itself still installs tooling, invokes subprocesses, configures Git authentication, and holds the credentials required for review. Tool restrictions are not OS isolation or proof against prompt injection or a compromised upstream action. Review future action changes and any base-branch Claude hooks/MCP configuration before widening access. Never add deployment or database secrets to this job. Forked PRs remain ineligible for this action regardless of event type or caller privileges.
 
 ## Cache Security
 

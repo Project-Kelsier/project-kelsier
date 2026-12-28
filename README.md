@@ -32,7 +32,7 @@ pnpm build
 pnpm preview
 pnpm cf-typegen
 pnpm worker:check
-pnpm deploy
+pnpm run deploy --keep-vars
 pnpm test:e2e
 pnpm test:transport
 pnpm test:worker-body

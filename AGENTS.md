@@ -315,14 +315,13 @@ If you cannot run a check locally, say so explicitly in your handoff and explain
 - [`vitest.config.ts`](vitest.config.ts) intentionally does not reuse the full Vite app plugin stack.
 - Vitest 5 uses jsdom-owned `localStorage` and `sessionStorage` on Node 26 without a Web Storage flag. Preserve the browser storage ownership and cross-file isolation regression tests; never substitute a shared Node storage file.
 - [`vite.config.ts`](vite.config.ts) is configured for TanStack Start on Cloudflare Workers.
-- Local Vite serving defaults Wrangler logging to `warn` to suppress duplicate environment-source notices while preserving warnings and errors. Respect an explicitly supplied `WRANGLER_LOG` when deeper diagnostics are needed.
 - Do not pull the full TanStack Start or Cloudflare Workers runtime plugin stack into Vitest config unless there is a proven test need.
 
 ### Cloudflare Workers
 
 - [`wrangler.jsonc`](wrangler.jsonc) is the source of truth for Cloudflare deployment configuration and bindings.
 - [`worker-configuration.d.ts`](worker-configuration.d.ts) contains Wrangler-generated binding and runtime API types. Refresh it with `pnpm cf-typegen` after changing bindings, compatibility dates/flags, or Wrangler. Runtime declarations may change after a Wrangler upgrade even when bindings are unchanged; review and commit the generated diff without hand-editing it. See [Cloudflare's type-generation guidance](https://developers.cloudflare.com/workers/languages/typescript/).
-- Prefer `pnpm preview` before `pnpm deploy` when validating runtime changes.
+- Prefer `pnpm preview` before `pnpm run deploy` when validating runtime changes.
 - Run `pnpm worker:check` after Worker entrypoint or deployment-configuration changes. It performs a Wrangler dry run without deploying.
 - Cloudflare's Vite plugin emits server source maps and enables diagnostic upload in the generated deployment configuration. Keep maps outside `dist/client` and inspect them for embedded secrets or environment-file sources. Generated declarations and source maps do not authorize new platform features or deployment.
 
@@ -353,7 +352,7 @@ If you cannot run a check locally, say so explicitly in your handoff and explain
 - [`.github/workflows/claude.yml`](.github/workflows/claude.yml) provides on-demand, review-only Claude assistance for maintainers in pull request conversations. Invoke it by mentioning `@claude` in a pull request comment or review.
 - Claude review is intentionally not automatic because CodeRabbit already supplies automatic pull request review. Keep their responsibilities distinct before expanding either workflow.
 - Keep review-assistant actions pinned to reviewed full commit SHAs. Do not grant repository write access unless a separately reviewed workflow explicitly needs Claude to modify code.
-- Claude review starts from the default branch; the action validates the caller before fetching PR code. Preserve its human/write-access checks, empty bot/non-write-user exceptions, and `restrict_untrusted_prs`. Use explicit `default` permission mode, `Read,Glob,Grep` built-in tools, denied shell/edit/file-write tools, and `--strict-mcp-config` to retain only the action-supplied comment/CI MCP servers. An allowed-tools list alone does not constrain auto mode. The reviewer reports findings and existing CI results; it does not run repository checks or implement fixes.
+- Claude review starts from the default branch; the action validates the caller before fetching PR code. Preserve its human/write-access checks, empty bot/non-write-user exceptions, explicit fork refusal, and `restrict_untrusted_prs`. Use explicit `default` permission mode, `Read,Glob,Grep` built-in tools, denied shell/edit/file-write tools, and `--strict-mcp-config` to retain only the action-supplied comment/CI MCP servers. An allowed-tools list alone does not constrain auto mode. The reviewer reports findings and existing CI results; it does not run repository checks or implement fixes.
 - Local Compose and both CI PostgreSQL services use the same reviewed immutable image digest. Review upstream version/source metadata when updating all three pins together. CI checkouts disable credential persistence because later steps do not need authenticated Git access.
 - Workflows pin `ubuntu-26.04` so runner-image transitions are reviewed separately from dependency updates. Validate database and all Playwright browsers before changing that baseline. Action-internal Node runtimes are independent of the project's Node 26 requirement.
 - CI uses explicit cache restore/save actions with writes restricted to trusted main-branch pushes. Keep automatic caching disabled in both pnpm/action-setup and setup-node. The theming sync workflow intentionally retains checkout credentials for its authenticated push; validation and review jobs do not.
@@ -432,6 +431,8 @@ Avoid PRs that combine:
 - design rewrites plus unrelated cleanup
 
 If a change needs multiple phases, split it into follow-up PRs.
+
+For stack maintenance, group compatible routine updates into a useful review boundary rather than creating a PR for every package. Keep architectural tooling migrations, such as a deployment CLI/configuration replacement, separate from routine maintenance. Validate each resulting dependency graph independently; passing checks on the combined graph does not validate an earlier PR boundary.
 
 ## Backward Compatibility
 

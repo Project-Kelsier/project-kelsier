@@ -16,7 +16,7 @@ const releaseRelevantPatterns = [
 	/^pnpm-lock\.yaml$/,
 	/^pnpm-workspace\.yaml$/,
 	/^biome\.json$/,
-	/^playwright\.config\.ts$/,
+	/^playwright(?:\.transport)?\.config\.ts$/,
 	/^tsconfig\.json$/,
 	/^vite\.config\.ts$/,
 	/^vitest\.config\.ts$/,
