@@ -15,7 +15,7 @@
 		"dev:app": "vite dev --port 3000",
 		"build": "vite build",
 		"preview": "pnpm build && vite preview",
-		"deploy": "pnpm run build:staging && cf deploy --prebuilt --mode staging --profile mindphreak --no-provision",
+		"deploy": "pnpm run build:staging && node scripts/check-cloudflare-artifact.mjs staging && cf deploy --prebuilt --mode staging --profile mindphreak --no-provision",
 		"cf-typegen": "cf workers types",
 		"worker:check": "cf deploy --prebuilt --dry-run",
 		"lint": "biome lint .",
@@ -35,7 +35,7 @@
 		"ci": "pnpm check && pnpm typecheck && pnpm test && pnpm build",
 		"build:staging": "vite build --mode staging",
 		"build:dummy-production": "vite build --mode dummy-production",
-		"deploy:dummy-production": "pnpm run build:dummy-production && cf deploy --prebuilt --mode dummy-production --profile curiousphreak --no-provision"
+		"deploy:dummy-production": "pnpm run build:dummy-production && node scripts/check-cloudflare-artifact.mjs dummy-production && node scripts/deploy-dummy-production.mjs"
 	},
 	"dependencies": {
 		"@tailwindcss/vite": "^4.3.5",

@@ -38,8 +38,10 @@ These commands only build and validate locally, without credentials or API reque
 
 ```bash
 pnpm build:staging
+node scripts/check-cloudflare-artifact.mjs staging
 pnpm worker:check
 pnpm build:dummy-production
+node scripts/check-cloudflare-artifact.mjs dummy-production
 pnpm worker:check
 ```
 
@@ -49,17 +51,16 @@ Inspect `.cloudflare/output/v1/config.json` for the account/mode and `workers/de
 
 The project-local `cf` CLI has its own named authentication profiles; do not assume the old Wrangler login has been imported. After separately authorized sign-in, create the intended profiles with `pnpm exec cf auth create mindphreak` and `pnpm exec cf auth create curiousphreak`. List local profiles with `pnpm exec cf auth list`. Credentials stay in the CLI's credential store, never in tracked files or logs. Authentication and deployment were not performed during the local migration.
 
-Only after explicit deployment approval and account/rollback verification, build and deploy one target at a time:
+Only after explicit deployment approval and account/rollback verification, run `pnpm run deploy` for staging. Verify its active version, retained bindings, daily schedule and cleanup execution before separately approving dummy production.
 
-```bash
-pnpm build:staging
-pnpm worker:check
-pnpm exec cf deploy --prebuilt --mode staging --profile mindphreak --no-provision
+### Dummy-production schedule gate
 
-pnpm build:dummy-production
-pnpm worker:check
-pnpm exec cf deploy --prebuilt --mode dummy-production --profile curiousphreak --no-provision
-```
+The pinned converter omits the cron update for an empty trigger list. An existing schedule can survive a deploy. Only the named staging build accepts the expected cron. The default production build selects staging resources for preview but disables cleanup.
+
+1. In curiousphreak, inspect **project-kelsier** Cron Triggers. With schedule-change authorization, remove any existing triggers in the dashboard and confirm the list is empty. Never remove the mindphreak staging cron.
+2. Provide `DUMMY_SCHEDULE_READ_TOKEN` through the process environment with Workers Scripts Read scoped to curiousphreak. Keep it out of files, logs and command arguments. The CLI still deploys with the curiousphreak profile.
+3. Run `pnpm run deploy:dummy-production`. The wrapper checks the [Cloudflare schedules endpoint](https://developers.cloudflare.com/api/workers/scripts/schedules/methods/get/) before and after deployment. A missing token, API error, unexpected response or nonempty schedule fails the command. A failed postcheck may mean the new version is already live. Stop promotion, inspect the active version and resolve the schedule before proceeding. Recheck schedules after rollback too.
+4. Do not bypass the wrapper with a direct CLI deployment. Offline `--dry-run` skips both hosted reads and cannot establish schedule state.
 
 `cf` has no `--keep-vars` flag. The config explicitly retains `plain_text`, `json`, `secret_text` and `secret_key` through the supported `unsafe.metadata.keep_bindings` upload hook, matching the old variable/secret preservation behavior. Inspect those four values in each offline dry run; the CLI labels this metadata hook experimental. Local inspection does not replace a separately authorized staging verification of actual retained dashboard variables and secrets before dummy-production promotion.
 

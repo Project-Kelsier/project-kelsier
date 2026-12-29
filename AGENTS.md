@@ -320,7 +320,7 @@ If you cannot run a check locally, say so explicitly in your handoff and explain
 
 ### Cloudflare Workers
 
-- [`cloudflare.config.ts`](cloudflare.config.ts) owns Worker configuration and bindings. `staging` (and default local/build modes) selects mindphreak; `dummy-production` selects curiousphreak's account/Hyperdrive and omits cleanup cron. Build each hosted mode separately; do not edit built account IDs or reuse a build for another account.
+- [`cloudflare.config.ts`](cloudflare.config.ts) owns Worker configuration and bindings. `staging` (and default local/build modes) selects mindphreak; `dummy-production` selects curiousphreak's account/Hyperdrive and omits cleanup cron. Only named staging runs cleanup. The pinned converter omits empty cron updates. Preserve the [dummy schedule gate](docs/staging-operations.md#dummy-production-schedule-gate) before and after deployment. Verify both named builds with `scripts/check-cloudflare-artifact.mjs` and offline dry runs, leaving staging last for transport. Build each hosted mode separately; do not edit built account IDs or reuse a build for another account.
 - [`.cloudflare/types/index.d.ts`](.cloudflare/types/index.d.ts) contains generated binding/runtime types. Vite dev/build and `pnpm cf-typegen` regenerate it. Review and commit changes after binding, compatibility or Cloudflare tooling changes; never hand-edit generated declarations. The compiler includes this file explicitly and Biome excludes it.
 - Prefer `pnpm preview` before `pnpm run deploy` when validating runtime changes.
 - Run `pnpm worker:check` after a build. It runs `cf deploy --prebuilt --dry-run` without API requests or deployment, validating the account/mode recorded in `.cloudflare/output/v1`. A conflicting account override fails rather than retargeting an artifact.
@@ -346,6 +346,7 @@ If you cannot run a check locally, say so explicitly in your handoff and explain
 
 - [`playwright.config.ts`](playwright.config.ts) starts Vite directly for Windows-friendly cleanup.
 - Preserve that behavior unless you have validated a replacement across local and CI execution.
+- Keep traces disabled by default. CI uploads only the failure summaries from `scripts/playwright-diagnostics.ts`. Never upload the raw Playwright output directory or arbitrary attachment contents.
 - The shared browser fixture simulates distinct client IPs with reserved `192.0.2.x` addresses only on the configured local app origin, so concurrent projects do not consume one shared creation-rate bucket or send edge headers to external assets. Use `localClient.setIp()` for an isolated rate-limit scenario, not global extra HTTP headers. Request interceptors should use `route.fallback()` when forwarding requests so the fixture can add the local header. Keep the real rate limits enabled.
 
 ### GitHub Review Assistants

@@ -16,7 +16,8 @@ Stack maintenance, Cloudflare tooling migration and CI diagnostics. Version assi
 - Updated Postgres.js to 4.4.0, preserving client settings and validating real local database integrity, queued execution, rollback and the Worker client path.
 - Updated Playwright and matching browser revisions, Biome/schema, Node/React types and Lucide while preserving the existing React runtime.
 - Updated immutable setup-node and Claude Action pins while retaining review-only controls and explicit fork refusal.
-- Retained browser failure traces and CI diagnostics under unique run/attempt paths without adding retries or weakening assertions.
+- Disabled browser traces by default and limited CI uploads to sanitized failure summaries per run and attempt.
+- Verified both named Worker artifacts in CI, restricted cleanup to named staging and required empty dummy-production schedules before and after deployment.
 - Documented meaningful stack-maintenance review boundaries and explicit `pnpm run deploy` invocation to avoid pnpm's built-in workspace-packaging command.
 - Migrated Cloudflare Vite plugin to 2.2.3 and the project-local cf CLI to 1.4.0, replacing Wrangler configuration with typed cloudflare.config.ts and generated .cloudflare/types/index.d.ts declarations.
 - Preserved account-specific Hyperdrives, staging-only cleanup, rate limits and compatibility settings; retired obsolete ws overrides while retaining the independent patched Esbuild override.
