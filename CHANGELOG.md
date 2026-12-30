@@ -6,6 +6,27 @@ This project follows semantic versioning while it moves toward MVP. Versions bel
 
 ## [Unreleased]
 
+## [0.4.19] - Public release pending
+
+Stack maintenance, Cloudflare tooling migration and CI diagnostics. Version assignment and merging do not deploy this build or authorize public release.
+
+### Changed
+
+- Updated integrity-pinned pnpm to 12.31.0 and compatible TanStack/Vite packages, preserving release-age, trust, engine and approved-build policies.
+- Updated Postgres.js to 4.4.0, preserving client settings and validating real local database integrity, queued execution, rollback and the Worker client path.
+- Updated Playwright and matching browser revisions, Biome/schema, Node/React types and Lucide while preserving the existing React runtime.
+- Updated immutable setup-node and Claude Action pins while retaining review-only controls and explicit fork refusal.
+- Disabled browser traces by default and limited CI uploads to sanitized failure summaries per run and attempt.
+- Verified both named Worker artifacts in CI, restricted cleanup to named staging and required empty dummy-production schedules before and after deployment.
+- Documented meaningful stack-maintenance review boundaries and explicit `pnpm run deploy` invocation to avoid pnpm's built-in workspace-packaging command.
+- Migrated Cloudflare Vite plugin to 2.2.3 and the project-local cf CLI to 1.4.0, replacing Wrangler configuration with typed cloudflare.config.ts and generated .cloudflare/types/index.d.ts declarations.
+- Preserved account-specific Hyperdrives, staging-only cleanup, rate limits and compatibility settings; retired obsolete ws overrides while retaining the independent patched Esbuild override.
+- Added configuration-boundary coverage and updated Worker-body probes, generated-file ownership and release-gate coverage for the new tooling.
+- Made deployment scripts build the named target before a prebuilt upload, select matching profiles and refuse automatic provisioning. Experimental retention metadata requests dashboard variable/secret preservation; hosted behavior and deployment checks remain deferred.
+- Updated contributor, database, assessment and hosted-operation documentation for v2.
+- Updated TypeScript to 7.1.2, jsdom to 31.3.0 and the matched Vitest/coverage pair to 5.1.2, retaining the accepted application stack, test configuration, browser-storage ownership and isolation.
+- Coordinated the real rate-limit browser test with the local limiter's minute window before creating an attempt, preserving the original request counts, security assertions, deletion checks and timeout without mutation retries.
+
 ## [0.4.18] - Public release pending
 
 Postgres.js driver reliability and query-validation maintenance. Version assignment and merging do not deploy this build or authorize public release.

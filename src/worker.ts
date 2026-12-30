@@ -12,6 +12,9 @@ export default {
 		return privateResponse;
 	},
 	async scheduled(controller, env) {
+		// An empty trigger list in cf does not remove a pre-existing schedule.
+		if (import.meta.env.MODE !== "staging" || controller.cron !== "17 3 * * *")
+			return;
 		await runAssessmentCleanup(getDb(env), {
 			now: new Date(),
 			scheduledAt: new Date(controller.scheduledTime),

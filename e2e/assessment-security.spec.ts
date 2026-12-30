@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { expect, test } from "./fixtures";
 
 test("rejects cross-site writes and requests without the owner cookie", async ({
@@ -114,6 +115,12 @@ test("preserves rate-limit status and retry headers while allowing deletion", as
 	let capturedClientIp: string | null = null;
 	const configuredClientIp = `192.0.2.${{ chromium: 21, firefox: 22, webkit: 23 }[browserName]}`;
 	let ownerCookiePresent = false;
+	const rateLimitWindowMs = 60_000;
+	let windowCoordination: {
+		observedAt: number;
+		waitMs: number;
+		readyAt: number;
+	} | null = null;
 	const observe = async (
 		response: {
 			status(): number;
@@ -159,10 +166,19 @@ test("preserves rate-limit status and retry headers while allowing deletion", as
 		await expect(
 			page.locator(".kelsier-page[data-hydrated='true']"),
 		).toBeVisible();
+		// The real local limiter resets at wall-clock minute boundaries. Leave
+		// at least 15 seconds for the burst; coordinate before creating anything,
+		// never retry mutations or extend the existing test timeout.
+		const observedAt = Date.now();
+		const remainingMs = rateLimitWindowMs - (observedAt % rateLimitWindowMs);
+		const waitMs = remainingMs < 15_000 ? remainingMs + 1 : 0;
+		if (waitMs > 0) await delay(waitMs);
+		windowCoordination = { observedAt, waitMs, readyAt: Date.now() };
 		const creation = page.waitForResponse(
 			(response) => response.request().method() === "POST",
 		);
 		const initialSentAt = Date.now();
+		const creationWindow = Math.floor(initialSentAt / rateLimitWindowMs);
 		await page.getByRole("button", { name: "Start and save progress" }).click();
 		const created = await creation;
 		await observe(created, initialSentAt);
@@ -195,11 +211,19 @@ test("preserves rate-limit status and retry headers while allowing deletion", as
 				expect(duplicate.headers()["cache-control"]).toContain("no-store");
 			}
 			const sentAt = Date.now();
+			expect(
+				Math.floor(sentAt / rateLimitWindowMs),
+				"The creation burst must stay within one local limiter window",
+			).toBe(creationWindow);
 			const throttled = await context.request.post(request.url(), {
 				headers,
 				data: request.postData() ?? "",
 			});
 			await observe(throttled, sentAt);
+			expect(
+				observations.at(-1)?.endWindow,
+				"The throttled response must arrive within the creation window",
+			).toBe(creationWindow);
 			expect(throttled.status()).toBe(429);
 			expect(throttled.headers()["retry-after"]).toBe("60");
 			expect(throttled.headers()["cache-control"]).toContain("no-store");
@@ -221,6 +245,7 @@ test("preserves rate-limit status and retry headers while allowing deletion", as
 					endpoint,
 					capturedClientIp,
 					ownerCookiePresent,
+					windowCoordination,
 					observations,
 				},
 				null,

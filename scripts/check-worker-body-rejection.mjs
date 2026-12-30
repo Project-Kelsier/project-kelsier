@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 // A response that rejects an unread body must survive the service binding.
 // Keep the consuming control: reading the body is not an application workaround.
-const parents = ["@cloudflare/vite-plugin", "wrangler"];
+const parents = ["@cloudflare/vite-plugin", "cf"];
 const parent = process.argv[3];
 
 if (process.argv[2] === "--worker") {

@@ -16,10 +16,12 @@ const releaseRelevantPatterns = [
 	/^pnpm-lock\.yaml$/,
 	/^pnpm-workspace\.yaml$/,
 	/^biome\.json$/,
-	/^playwright\.config\.ts$/,
+	/^playwright(?:\.transport)?\.config\.ts$/,
 	/^tsconfig\.json$/,
 	/^vite\.config\.ts$/,
 	/^vitest\.config\.ts$/,
+	/^cloudflare\.config\.ts$/,
+	/^\.cloudflare\/types\/index\.d\.ts$/,
 	/^wrangler\.jsonc$/,
 	/^worker-configuration\.d\.ts$/,
 ];

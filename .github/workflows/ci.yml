@@ -48,7 +48,7 @@ jobs:
           cache: false
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -110,7 +110,7 @@ jobs:
           cache: false
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -178,11 +178,33 @@ jobs:
       - name: Coverage
         run: pnpm coverage
 
+      - name: Test dummy-production schedule gate offline
+        run: node --test scripts/deploy-dummy-production.test.mjs
+
       - name: Build
         run: pnpm build
 
       - name: Validate Worker deployment configuration
         run: pnpm worker:check
+
+      # Verify each build before it is overwritten. Transport uses named staging.
+      - name: Build dummy-production artifact
+        run: pnpm run build:dummy-production
+
+      - name: Verify emitted dummy-production metadata
+        run: node scripts/check-cloudflare-artifact.mjs dummy-production
+
+      - name: Validate dummy-production artifact offline
+        run: pnpm exec cf deploy --prebuilt --dry-run --mode dummy-production
+
+      - name: Build staging artifact
+        run: pnpm run build:staging
+
+      - name: Verify emitted staging metadata
+        run: node scripts/check-cloudflare-artifact.mjs staging
+
+      - name: Validate staging artifact offline
+        run: pnpm exec cf deploy --prebuilt --dry-run --mode staging
 
       - name: Verify Worker unread-body rejection
         run: pnpm test:worker-body
@@ -191,7 +213,22 @@ jobs:
         run: pnpm db:migrate && pnpm db:seed
 
       - name: E2E tests
-        run: pnpm test:e2e
+        env:
+          PLAYWRIGHT_DIAGNOSTICS_DIR: ci-diagnostics/${{ github.run_id }}-${{ github.run_attempt }}/e2e
+        run: pnpm test:e2e --reporter=list,./scripts/playwright-diagnostics.ts --output .wrangler/ci-playwright/${{ github.run_id }}-${{ github.run_attempt }}/e2e
 
       - name: Verify production RPC error redaction
-        run: pnpm test:transport
+        env:
+          PLAYWRIGHT_DIAGNOSTICS_DIR: ci-diagnostics/${{ github.run_id }}-${{ github.run_attempt }}/transport
+        run: pnpm test:transport --reporter=list,./scripts/playwright-diagnostics.ts --output .wrangler/ci-playwright/${{ github.run_id }}-${{ github.run_attempt }}/transport
+
+      - name: Preserve failed browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ci-diagnostics/${{ github.run_id }}-${{ github.run_attempt }}/e2e/failures.json
+            ci-diagnostics/${{ github.run_id }}-${{ github.run_attempt }}/transport/failures.json
+          if-no-files-found: ignore
+          retention-days: 7
