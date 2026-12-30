@@ -17,7 +17,7 @@ pnpm version:show
 - Release-relevant pull requests must update both `package.json` `version` and [`CHANGELOG.md`](./CHANGELOG.md).
 - The new `package.json` version must be greater than the base branch version.
 
-The increase is evaluated across the PR against its base, not required again for every review-fix commit. Unreleased changelog notes may be added without changing the app version; explicit maintainer instructions control when the next bump or release occurs.
+The increase is evaluated across the PR against its base, not required again for every implementation phase or review-fix commit. A coordinated upgrade PR can have several reviewable commits under one app version. Keep their release notes together under that version; do not bump separately for each commit unless the maintainer requests it. Unreleased changelog notes may be added without changing the app version; explicit maintainer instructions control when the next bump or release occurs.
 
 Assigning an app version and documenting its changes does not authorize deployment, tagging, publishing, or public launch. Read the current repository version from [`package.json`](./package.json); the deployed staging version may differ. Public release remains on hold, with launch requirements recorded in [`docs/assessment-mvp.md`](./docs/assessment-mvp.md#public-launch-gate).
 
